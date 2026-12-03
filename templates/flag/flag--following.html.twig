@@ -1,11 +1,10 @@
 {#
 /**
  * @file
- * The Following flag (Follow / Following), wherever no more specific
- * template applies (the profile's Follow button, tc_follow_button View).
- * Same badge as the author box (flag--following--compact.html.twig):
- * green "Follow" with la-user-plus, red "Following" with la-user-check.
- * Flag's wrapper classes are kept.
+ * The Following flag (profile Follow button, tc_follow_button View): a
+ * Bootstrap button. Follow: green btn-secondary with la-user-plus;
+ * Following: red btn-primary with la-user-check. Flag's wrapper classes
+ * are kept. The author box keeps flag--following--compact.html.twig.
  */
 #}
 {{ attach_library('flag/flag.link') }}
@@ -15,11 +14,6 @@
   'flag-' ~ flag.id()|clean_class,
   'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
   unflag ? 'action-unflag' : 'action-flag',
-  'btn-badge',
-  unflag ? 'bg-primary' : 'bg-secondary',
 ] %}
-{% set attributes = attributes.setAttribute('rel', 'nofollow') %}
-<span class="{{ classes|join(' ') }}">
-  <i class="{{ unflag ? 'la la-user-check' : 'la la-user-plus' }}" aria-hidden="true"></i>
-  <a{{ attributes }}>{{ title }}</a>
-</span>
+{% set attributes = attributes.addClass('btn', unflag ? 'btn-primary' : 'btn-secondary', 'btn-sm').setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}"><a{{ attributes }}><i class="{{ unflag ? 'la la-user-check' : 'la la-user-plus' }}" aria-hidden="true"></i> {{ title }}</a></span>

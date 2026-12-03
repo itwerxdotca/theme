@@ -1,0 +1,11 @@
+{#
+/**
+ * @file
+ * The "tc_follow_button" View, block_2: the Edit profile button. The View
+ * only returns a row when the profile is your own (filter: current user),
+ * so other members, admins included, never see it on someone else's profile.
+ */
+#}
+<a class="btn tc-btn-indigo" href="{{ path('entity.user.edit_form', {'user': row._entity.id}) }}">
+  <i class="la la-pen" aria-hidden="true"></i> {{ 'Edit profile'|t }}
+</a>
