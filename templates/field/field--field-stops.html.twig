@@ -1,0 +1,12 @@
+{#
+/**
+ * @file
+ * The trip's Stops field: the stops as a numbered list of place rows
+ * (each stop from node--itinerary-stop--teaser.html.twig).
+ */
+#}
+<ol class="tc-place-list tc-trip-stops">
+  {% for item in items %}
+    {{ item.content }}
+  {% endfor %}
+</ol>

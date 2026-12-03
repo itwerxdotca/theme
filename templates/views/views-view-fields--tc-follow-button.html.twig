@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * The "tc_follow_button" View: one button on a member's profile page.
+ *
+ * Both Flag links are in the row; only one is shown:
+ * - you have asked to follow (follow_request flagged, its link carries
+ *   Flag's "action-unflag" class): "Requested", which cancels the request;
+ * - otherwise the following flag: "Follow" or "Following".
+ * Following a private account becomes a request (ECA model
+ * tc_follow_request); the links reload the page, so the button updates.
+ */
+#}
+{% set request = fields.link_request.content|render %}
+<div class="tc-follow-button">
+  {% if 'action-unflag' in request %}
+    {{ request }}
+  {% else %}
+    {{ fields.link_follow.content }}
+  {% endif %}
+</div>

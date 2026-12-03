@@ -1,0 +1,31 @@
+{#
+/**
+ * @file
+ * The "tc_follow_requests" View (user/{uid}/follow-requests) and, through
+ * views-view--tc-followers.html.twig, the Followers page: the page title
+ * as H1, then the member rows, or the empty text. Same layout as Trips.
+ */
+#}
+{%
+  set classes = [
+    'view',
+    'view-' ~ id|clean_class,
+    'view-id-' ~ id,
+    'view-display-id-' ~ display_id,
+    dom_id ? 'js-view-dom-id-' ~ dom_id,
+  ]
+%}
+<div{{ attributes.addClass(classes) }}>
+  {{ title_prefix }}
+  <h1 class="tc-page-title">{{ view.getTitle() }}</h1>
+  {{ title_suffix }}
+  {% if rows %}
+    <div class="view-content tc-member-list">
+      {{ rows }}
+    </div>
+  {% elseif empty %}
+    <div class="view-empty">
+      <p>{{ empty }}</p>
+    </div>
+  {% endif %}
+</div>

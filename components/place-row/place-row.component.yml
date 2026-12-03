@@ -28,3 +28,7 @@ props:
       type: string
       title: Icon name
       default: pin
+slots:
+  details:
+    title: Details
+    description: 'Optional, under the detail line, e.g. a trip stop''s notes.'

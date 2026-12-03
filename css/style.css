@@ -2169,3 +2169,52 @@ footer[role="contentinfo"] a:not(.btn):focus {
 .menu--footer .nav {
   justify-content: center;
 }
+
+/* --- Member rows (Follow requests, Followers) ---
+   Picture and name on the left, buttons on the right; the same row
+   divider as place rows. */
+.tc-member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.tc-member-row__picture img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.tc-member-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.tc-member-row__name a {
+  color: #212529;
+  text-decoration: none;
+}
+
+.tc-member-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.tc-member-row__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+}
+
+/* Follow button on a profile: its own line above the profile. */
+.tc-follow-button {
+  margin-bottom: 1rem;
+}

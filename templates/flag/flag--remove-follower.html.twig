@@ -1,0 +1,16 @@
+{#
+/**
+ * @file
+ * The remove follower flag on the Follow requests / Followers pages, as a small
+ * Bootstrap button (btn-outline-primary). Flag's wrapper classes are kept.
+ */
+#}
+{{ attach_library('flag/flag.link') }}
+{% set classes = [
+  'flag',
+  'flag-' ~ flag.id()|clean_class,
+  'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
+  action == 'unflag' ? 'action-unflag' : 'action-flag',
+] %}
+{% set attributes = attributes.addClass('btn', 'btn-outline-primary', 'btn-sm').setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}"><a{{ attributes }}>{{ title }}</a></span>

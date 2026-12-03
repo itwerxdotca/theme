@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * One member row on the Follow requests and Followers pages: picture and
+ * name on the left, the buttons (Approve / Decline, or Remove) on the
+ * right. Field ids: user_picture, name, then the link fields.
+ */
+#}
+<div class="tc-member-row">
+  <span class="tc-member-row__picture">{{ fields.user_picture.content }}</span>
+  <span class="tc-member-row__name">{{ fields.name.content }}</span>
+  <span class="tc-member-row__actions">
+    {% for id, field in fields %}
+      {% if id not in ['user_picture', 'name'] %}{{ field.content }}{% endif %}
+    {% endfor %}
+  </span>
+</div>

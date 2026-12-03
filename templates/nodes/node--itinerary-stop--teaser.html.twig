@@ -1,0 +1,33 @@
+{#
+/**
+ * @file
+ * node--itinerary-stop--teaser.html.twig
+ *
+ * One stop inside its trip (the trip's Stops field shows stops in the
+ * Teaser view mode). A place row (components/place-row): the place's name
+ * linked to its page; under it the stop's date and time and the place's
+ * town; then the stop's notes. An all-day stop shows the date only.
+ * The stop's own page is not affected.
+ */
+#}
+{% set place = node.field_place.entity %}
+{% set town = place and place.hasField('field_canadian_towns') ? place.field_canadian_towns.entity : null %}
+{% set meta = [] %}
+{% if node.field_stop_date.value %}
+  {% set tz = node.field_stop_date.timezone ?: null %}
+  {% set all_day = (node.field_stop_date.end_value - node.field_stop_date.value) >= 86340 %}
+  {% set meta = meta|merge([node.field_stop_date.value|date(all_day ? 'D, M j' : 'D, M j · g:i a', tz)]) %}
+{% endif %}
+{% if town %}
+  {% set meta = meta|merge([town.label]) %}
+{% endif %}
+
+{{ include('townscanada:place-row', {
+  title: place ? place.label : 'Place removed'|t,
+  url: place ? path('entity.node.canonical', {'node': place.id}) : '',
+  meta: meta|join(' · '),
+  details: content.field_stop_notes,
+}, false) }}
+{# Place and town cache tags, so a renamed place or town updates the trip. #}
+{% if place %}{{ {'#cache': {tags: place.getCacheTags()}} }}{% endif %}
+{% if town %}{{ {'#cache': {tags: town.getCacheTags()}} }}{% endif %}

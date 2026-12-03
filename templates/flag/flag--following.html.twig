@@ -1,0 +1,25 @@
+{#
+/**
+ * @file
+ * The Following flag (Follow / Following), wherever no more specific
+ * template applies (the profile's Follow button, tc_follow_button View).
+ * Same badge as the author box (flag--following--compact.html.twig):
+ * green "Follow" with la-user-plus, red "Following" with la-user-check.
+ * Flag's wrapper classes are kept.
+ */
+#}
+{{ attach_library('flag/flag.link') }}
+{% set unflag = action == 'unflag' %}
+{% set classes = [
+  'flag',
+  'flag-' ~ flag.id()|clean_class,
+  'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
+  unflag ? 'action-unflag' : 'action-flag',
+  'btn-badge',
+  unflag ? 'bg-primary' : 'bg-secondary',
+] %}
+{% set attributes = attributes.setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}">
+  <i class="{{ unflag ? 'la la-user-check' : 'la la-user-plus' }}" aria-hidden="true"></i>
+  <a{{ attributes }}>{{ title }}</a>
+</span>
