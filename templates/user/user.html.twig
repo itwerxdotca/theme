@@ -60,8 +60,13 @@
       <span class="tc-profile__private"><i class="la la-lock" aria-hidden="true"></i> {{ 'Private account'|t }}</span>
     {% endif %}
     <div class="tc-profile__actions">
-      {{ drupal_view('tc_follow_button', 'block_1', user.id) }}
-      {{ drupal_view('tc_follow_button', 'block_2', user.id) }}
+      {% if logged_in %}
+        {{ drupal_view('tc_follow_button', 'block_1', user.id) }}
+        {{ drupal_view('tc_follow_button', 'block_2', user.id) }}
+      {% else %}
+        {# Visitors: Follow opens the login/register modal. #}
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ path('entity.user.canonical', {'user': user.id}) }}"><i class="la la-user-plus" aria-hidden="true"></i> {{ 'Follow'|t }}</button>
+      {% endif %}
       {# Contact: the member's contact form for now (the message system later).
          Only shown when you may use it: never on your own profile. #}
       {{ drupal_link('Contact'|t, '/user/' ~ user.id ~ '/contact', {'attributes': {'class': ['btn', 'tc-btn-indigo']}}, true) }}
