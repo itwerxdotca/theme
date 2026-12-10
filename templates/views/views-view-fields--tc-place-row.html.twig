@@ -18,6 +18,15 @@
  * Picking a trip posts to helper_module.trip_add (TripStopsHelper adds the
  * stop, never twice, and returns to Trips). "New trip" opens the
  * new trip form. No trips yet: just a "Create a trip" button.
+ *
+ * On the Trips page (saved places in "tc_trips", saved towns in
+ * "tc_trips_towns") each row also gets a red "Remove" button that takes it
+ * off the bucket list: a link to Flag's own no-JavaScript unflag route
+ * (flag.action_link_unflag_nojs, flags bucket_list / bucket_list_town;
+ * Drupal adds the token), shown as a button rather than the bucket icon,
+ * coming back to this page. With JavaScript (js/trip-stops.js) it posts to
+ * Flag's AJAX route (flag.action_link_unflag) and the row fades out instead. Removing a place keeps it
+ * on any trip it is already a stop of.
  */
 #}
 {% set title = '' %}
@@ -42,6 +51,19 @@
 {% if title is empty and meta is not empty %}
   {% set title = meta|first %}
   {% set meta = meta|slice(1) %}
+{% endif %}
+
+{% set remove_button = '' %}
+{% set unsave_flag = {'tc_trips': 'bucket_list', 'tc_trips_towns': 'bucket_list_town'}[view.id] ?? '' %}
+{% if unsave_flag %}
+  {% set remove_button %}
+    {# The link comes back to the page it is on. With JavaScript,
+       js/trip-stops.js posts to Flag's AJAX route instead and removes the
+       row without a reload. #}
+    {{ {'#cache': {'contexts': ['url.path']}} }}
+    {{ attach_library('townscanada/trip-stops') }}
+    <a class="btn btn-primary btn-sm tc-unsave" rel="nofollow" data-tc-unsave-url="{{ path('flag.action_link_unflag', {'flag': unsave_flag, 'entity_id': row._entity.id, 'view_mode': 'default'}) }}" href="{{ path('flag.action_link_unflag_nojs', {'flag': unsave_flag, 'entity_id': row._entity.id, 'view_mode': 'default'}, {'query': {'destination': path('<current>')}}) }}" aria-label="{{ 'Remove @name from your bucket list'|t({'@name': title}) }}"><i class="la la-times" aria-hidden="true"></i> {{ 'Remove'|t }}</a>
+  {% endset %}
 {% endif %}
 
 {% set add_to_trip = '' %}
@@ -71,6 +93,7 @@
     {% if on_trips %}
       <span class="tc-add-trip__on"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}</span>
     {% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
     {% if trips is empty %}
       <a class="btn btn-secondary btn-sm" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'Create a trip'|t }}</a>
     {% else %}
@@ -92,8 +115,14 @@
         </ul>
       </div>
     {% endif %}
+    {{ remove_button }}
+    </div>
   </div>
 {% endset %}
+{% endif %}
+
+{% if view.id == 'tc_trips_towns' and remove_button %}
+  {% set add_to_trip %}<div class="tc-add-trip"><div class="d-flex flex-wrap align-items-center gap-2">{{ remove_button }}</div></div>{% endset %}
 {% endif %}
 
 {{ include('townscanada:place-row', {

@@ -67,3 +67,14 @@ modal-forms:
     - core/drupal
     - core/once
     - core/drupal.ajax
+
+# Trips page: drag stops into a new order (templates/views/
+# views-view-unformatted--tc-trips-itineraries.html.twig). Sortable comes
+# with Drupal core and works with touch.
+trip-stops:
+  js:
+    js/trip-stops.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - core/sortable

@@ -7,8 +7,8 @@
  * Each trip: the button shows the stop count (small red label) over the
  * trip's name (Courier, indigo). Open:
  * - "View trip" (the trip page) and "Edit" (its edit form).
- * - Its stops in order: drag handle (drag and drop comes with the theme JS
- *   and TripStopsHelper), a number in the province colour (the town's
+ * - Its stops in order: drag handle (js/trip-stops.js, library
+ *   townscanada/trip-stops, saves through helper_module.trip_order), a number in the province colour (the town's
  *   field_province_code, .province-<code> in css/style.css), the place and
  *   its town, and Remove (posts to helper_module.trip_remove).
  * - "Add a place": your bucket list places not on this trip yet, each with
@@ -23,6 +23,7 @@
  */
 #}
 {{ {'#cache': {'contexts': ['user'], 'tags': ['node_list', 'flagging_list']}} }}
+{{ attach_library('townscanada/trip-stops') }}
 {% set accordion_id = 'tc-trips-' ~ view.dom_id %}
 {% set saved = drupal_view_result('tc_trips', 'page_1', user.id) %}
 <div class="accordion tc-trips" id="{{ accordion_id }}">
@@ -49,7 +50,7 @@
 
           {% if count %}
             <p class="tc-trips__hint">{{ 'Drag a stop to change the order.'|t }}</p>
-            <ol class="tc-stops" data-tc-trip="{{ trip.id }}">
+            <ol class="tc-stops" data-tc-trip="{{ trip.id }}" data-tc-order-url="{{ path('helper_module.trip_order', {'node': trip.id}) }}">
               {% for item in trip.field_stops %}
                 {% set stop = item.entity %}
                 {% if stop %}
