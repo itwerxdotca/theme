@@ -1,0 +1,84 @@
+{#
+/**
+ * @file
+ * A member's profile page.
+ *
+ * - Banner: the member's banner colour (field_banner_colour: primary, secondary,
+ *   accent or indigo, the theme's colours), with their banner image on top
+ *   when they uploaded one (hero_1200x675 style).
+ * - Avatar overlapping the banner (user picture, large on this page).
+ * - Full name, bio, "Member since <year>", a "Private account" tag when the
+ *   account is private.
+ * - Follow button (tc_follow_button View, block_1: other members' profiles)
+ *   and Edit profile (block_2: your own profile only); Contact (the member's
+ *   contact form, shown only when you may use it).
+ * - Social links: one round icon per social field the member filled in
+ *   (a full address, or a username turned into the network's address);
+ *   nothing at all when none are filled in.
+ * - The rest of the profile fields below.
+ *
+ * Available variables:
+ * - content: The profile fields.
+ * - user: The member whose profile this is.
+ * - attributes: HTML attributes for the container element.
+ */
+#}
+{% set colour = user.field_banner_colour.value|default('indigo') %}
+{# Only when an image was uploaded: on an empty field, ".entity" resolves to
+   getEntity(), the user, which has no file path. #}
+{% set banner = user.field_banner_image.isEmpty() ? null : user.field_banner_image.entity %}
+{% set networks = {
+  'facebook': {'label': 'Facebook', 'icon': 'fa-brands fa-facebook-f', 'base': 'https://www.facebook.com/'},
+  'instagram': {'label': 'Instagram', 'icon': 'fa-brands fa-instagram', 'base': 'https://www.instagram.com/'},
+  'tiktok': {'label': 'TikTok', 'icon': 'fa-brands fa-tiktok', 'base': 'https://www.tiktok.com/@'},
+  'youtube': {'label': 'YouTube', 'icon': 'fa-brands fa-youtube', 'base': 'https://www.youtube.com/@'},
+  'x': {'label': 'X', 'icon': 'fa-brands fa-x-twitter', 'base': 'https://x.com/'},
+  'linkedin': {'label': 'LinkedIn', 'icon': 'fa-brands fa-linkedin-in', 'base': 'https://www.linkedin.com/in/'},
+} %}
+{% set social = [] %}
+{% for key, network in networks %}
+  {% set value = attribute(user, 'field_social_' ~ key).value|default('')|trim %}
+  {% if value %}
+    {% set url = value starts with 'http' ? value : network.base ~ value|trim('@', 'left') %}
+    {% set social = social|merge([network|merge({'key': key, 'url': url})]) %}
+  {% endif %}
+{% endfor %}
+{% set private = user.field_private_account.value is same as(null) or user.field_private_account.value %}
+<article{{ attributes.addClass('profile', 'tc-profile') }}>
+  <div class="tc-profile__banner tc-profile__banner--{{ colour|clean_class }}">
+    {% if banner %}
+      <img src="{{ banner.uri.value|image_style('hero_1200x675') }}" alt="" loading="lazy">
+    {% endif %}
+  </div>
+
+  <div class="tc-profile__head">
+    {{ content.user_picture }}
+    {{ content.field_user_fullname }}
+    {{ content.field_user_bio }}
+    <span class="tc-profile__since">{{ 'Member since @year'|t({'@year': user.getCreatedTime()|date('Y')}) }}</span>
+    {% if private %}
+      <span class="tc-profile__private"><i class="la la-lock" aria-hidden="true"></i> {{ 'Private account'|t }}</span>
+    {% endif %}
+    <div class="tc-profile__actions">
+      {% if logged_in %}
+        {{ drupal_view('tc_follow_button', 'block_1', user.id) }}
+        {{ drupal_view('tc_follow_button', 'block_2', user.id) }}
+      {% else %}
+        {# Visitors: Follow opens the login/register modal. #}
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ path('entity.user.canonical', {'user': user.id}) }}"><i class="la la-user-plus" aria-hidden="true"></i> {{ 'Follow'|t }}</button>
+      {% endif %}
+      {# Contact: the member's contact form for now (the message system later).
+         Only shown when you may use it: never on your own profile. #}
+      {{ drupal_link('Contact'|t, '/user/' ~ user.id ~ '/contact', {'attributes': {'class': ['btn', 'tc-btn-indigo']}}, true) }}
+    </div>
+    {% if social %}
+      <ul class="tc-profile__social">
+        {% for link in social %}
+          <li><a class="tc-social tc-social--{{ link.key }}" href="{{ link.url }}" target="_blank" rel="noopener me" aria-label="{{ link.label }}" title="{{ link.label }}"><i class="{{ link.icon }}" aria-hidden="true"></i></a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+  {{ content|without('user_picture', 'field_user_fullname', 'field_user_bio', 'member_for', 'field_banner_colour', 'field_banner_image', 'field_private_account', 'field_social_facebook', 'field_social_youtube', 'field_social_instagram', 'field_social_tiktok', 'field_social_linkedin', 'field_social_x', 'group_socials') }}
+</article>

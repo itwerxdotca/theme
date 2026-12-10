@@ -1,0 +1,19 @@
+{#
+/**
+ * @file
+ * The Following flag (profile Follow button, tc_follow_button View): a
+ * Bootstrap button. Follow: green btn-secondary with la-user-plus;
+ * Following: red btn-primary with la-user-check. Flag's wrapper classes
+ * are kept. The author box keeps flag--following--compact.html.twig.
+ */
+#}
+{{ attach_library('flag/flag.link') }}
+{% set unflag = action == 'unflag' %}
+{% set classes = [
+  'flag',
+  'flag-' ~ flag.id()|clean_class,
+  'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
+  unflag ? 'action-unflag' : 'action-flag',
+] %}
+{% set attributes = attributes.addClass('btn', unflag ? 'btn-primary' : 'btn-secondary', 'btn-sm').setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}"><a{{ attributes }}><i class="{{ unflag ? 'la la-user-check' : 'la la-user-plus' }}" aria-hidden="true"></i> {{ title }}</a></span>

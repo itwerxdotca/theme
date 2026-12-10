@@ -6,6 +6,9 @@
  *   <ul class="tc-place-list">
  *     {{ include('townscanada:place-row', {title: 'Public library', meta: 'Library · 1.1 km', badge: 'Verified'|t, url: '/node/12'}, false) }}
  *   </ul>
+ *
+ * details (optional): anything shown under the detail line, e.g. a trip
+ * stop's notes.
  */
 #}
 <li{{ attributes.addClass('tc-place-row') }}>
@@ -20,6 +23,10 @@
     {% endif %}
     {% if meta %}
       <span class="tc-place-row__meta">{{ meta }}</span>
+    {% endif %}
+    {% set details_html = details|render %}
+    {% if details_html|trim %}
+      <div class="tc-place-row__details">{{ details_html }}</div>
     {% endif %}
   </div>
   {% if badge %}

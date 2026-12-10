@@ -89,3 +89,18 @@ a.tc-place-row__title:focus-visible {
 .tc-place-row__badge .tc-icon {
   stroke-width: 3;
 }
+
+/* Optional details under the detail line (a trip stop's notes). Above the
+   row's link overlay, so links in it can be clicked. */
+.tc-place-row__details {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: #212529;
+}
+
+.tc-place-row__details p:last-child {
+  margin-bottom: 0;
+}

@@ -1,0 +1,113 @@
+{#
+/**
+ * @file
+ * Your trips (the "tc_trips_itineraries" View) as an accordion, as in the
+ * Trips page design (Bootstrap accordion underneath).
+ *
+ * Each trip: the button shows the stop count (small red label) over the
+ * trip's name (Courier, indigo). Open:
+ * - "View trip" (the trip page) and "Edit" (its edit form).
+ * - Its stops in order: drag handle (drag and drop comes with the theme JS
+ *   and TripStopsHelper), a number in the province colour (the town's
+ *   field_province_code, .province-<code> in css/style.css), the place and
+ *   its town, and Remove (posts to helper_module.trip_remove).
+ * - "Add a place": your bucket list places not on this trip yet, each with
+ *   a province colour strip and Add (posts to helper_module.trip_add;
+ *   TripStopsHelper never adds a place twice).
+ * One trip open at a time (data-bs-parent).
+ *
+ * Available variables:
+ * - rows: The View's rows; row.content['#row']._entity is the trip.
+ * - view: The View.
+ * - user: The logged-in member (the bucket list is theirs).
+ */
+#}
+{{ {'#cache': {'contexts': ['user'], 'tags': ['node_list', 'flagging_list']}} }}
+{% set accordion_id = 'tc-trips-' ~ view.dom_id %}
+{% set saved = drupal_view_result('tc_trips', 'page_1', user.id) %}
+<div class="accordion tc-trips" id="{{ accordion_id }}">
+  {% for row in rows %}
+    {% set trip = row.content['#row']._entity %}
+    {% set panel_id = accordion_id ~ '-' ~ trip.id %}
+    {% set count = trip.field_stops|length %}
+    {% set on_trip = [] %}
+    <div class="accordion-item">
+      <h3 class="accordion-header" id="{{ panel_id }}-heading">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#{{ panel_id }}" aria-expanded="false" aria-controls="{{ panel_id }}">
+          <span class="tc-trips__label">
+            <span class="tc-trips__count{{ count == 0 ? ' tc-trips__count--empty' }}">{{ count == 0 ? 'No stops yet'|t : (count == 1 ? '1 stop'|t : '@count stops'|t({'@count': count})) }}</span>
+            <span class="tc-trips__name">{{ trip.label }}</span>
+          </span>
+        </button>
+      </h3>
+      <div id="{{ panel_id }}" class="accordion-collapse collapse" aria-labelledby="{{ panel_id }}-heading" data-bs-parent="#{{ accordion_id }}">
+        <div class="accordion-body">
+          <div class="tc-trips__links">
+            <a class="btn btn-sm tc-btn-indigo" href="{{ path('entity.node.canonical', {'node': trip.id}) }}">{{ 'View trip'|t }}</a>
+            <a class="btn btn-sm tc-btn-indigo-line" href="{{ path('entity.node.edit_form', {'node': trip.id}) }}">{{ 'Edit'|t }}</a>
+          </div>
+
+          {% if count %}
+            <p class="tc-trips__hint">{{ 'Drag a stop to change the order.'|t }}</p>
+            <ol class="tc-stops" data-tc-trip="{{ trip.id }}">
+              {% for item in trip.field_stops %}
+                {% set stop = item.entity %}
+                {% if stop %}
+                  {% set place = stop.field_place.entity %}
+                  {% set town = place and place.hasField('field_canadian_towns') ? place.field_canadian_towns.entity : null %}
+                  {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+                  {% if place %}
+                    {% set on_trip = on_trip|merge([place.id]) %}
+                  {% endif %}
+                  <li class="tc-stop" data-tc-stop="{{ stop.id }}">
+                    <span class="tc-stop__handle" role="img" aria-label="{{ 'Drag to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
+                    <span class="tc-stop__num{{ code ? ' province-' ~ code }}">{{ loop.index }}</span>
+                    <span class="tc-stop__text">
+                      {% if place %}
+                        <a class="tc-stop__title" href="{{ path('entity.node.canonical', {'node': place.id}) }}">{{ place.label }}</a>
+                        {% if town %}
+                          <span class="tc-stop__meta">{{ town.label }}</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="tc-stop__title">{{ stop.label }}</span>
+                      {% endif %}
+                    </span>
+                    <form method="post" action="{{ path('helper_module.trip_remove', {'node': trip.id, 'stop': stop.id}) }}">
+                      <button type="submit" class="btn btn-primary btn-sm">{{ 'Remove'|t }}</button>
+                    </form>
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ol>
+          {% endif %}
+
+          {% set to_add = saved|filter(r => r._entity.id not in on_trip) %}
+          <p class="tc-trips__subhead">{{ 'Add a place'|t }}</p>
+          {% if to_add %}
+            <ul class="tc-stops tc-stops--add">
+              {% for r in to_add %}
+                {% set place = r._entity %}
+                {% set town = place.hasField('field_canadian_towns') ? place.field_canadian_towns.entity : null %}
+                {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+                <li class="tc-stop">
+                  <span class="tc-stop__strip{{ code ? ' province-' ~ code }}" aria-hidden="true"></span>
+                  <span class="tc-stop__text">
+                    <span class="tc-stop__title">{{ place.label }}</span>
+                    {% if town %}
+                      <span class="tc-stop__meta">{{ town.label }}</span>
+                    {% endif %}
+                  </span>
+                  <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': place.id}) }}">
+                    <button type="submit" class="btn btn-secondary btn-sm">{{ 'Add'|t }}</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="tc-trips__hint">{{ 'Every place in your bucket list is on this trip. Save more places to add them here.'|t }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * The Follow request flag: "Requested" once a member has asked to follow a
+ * private account (red btn-primary with la-user-clock); clicking it cancels
+ * the request. Same button as Follow (flag--following.html.twig).
+ */
+#}
+{{ attach_library('flag/flag.link') }}
+{% set unflag = action == 'unflag' %}
+{% set classes = [
+  'flag',
+  'flag-' ~ flag.id()|clean_class,
+  'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
+  unflag ? 'action-unflag' : 'action-flag',
+] %}
+{% set attributes = attributes.addClass('btn', unflag ? 'btn-primary' : 'btn-secondary', 'btn-sm').setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}"><a{{ attributes }}><i class="{{ unflag ? 'la la-user-clock' : 'la la-user-plus' }}" aria-hidden="true"></i> {{ title }}</a></span>

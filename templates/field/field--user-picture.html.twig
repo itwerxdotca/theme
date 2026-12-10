@@ -1,7 +1,8 @@
 {#
 /**
  * @file
- * Theme override for user picture in articles (MEDIUM size).
+ * Theme override for the user picture: large on the profile page (view
+ * mode full), medium everywhere else.
  *
  * Filename: field--user-picture--node--article.html.twig
  * Location: themes/MYTHEME/templates/field/
@@ -15,7 +16,7 @@
 #}
 {% set classes = [
   'user-picture',
-  'user-picture--medium',
+  element['#view_mode'] == 'full' ? 'user-picture--large' : 'user-picture--medium',
   'float-start',
   'me-3',
   'mb-2',
@@ -29,7 +30,7 @@
 
 <div{{ attributes.addClass(classes) }}>
     {% for item in items %}
-      {% if item.content['#item'] %}
+      {% if item.content['#item'].entity.uri.value %}
         <img src="{{ item.content['#item'].entity.uri.value|image_style('thumbnail') }}" alt="{{ user_fullname }}" />
       {% else %}
         {# Default avatar fallback #}

@@ -1,0 +1,64 @@
+{#
+/**
+ * @file
+ * node--itinerary--full.html.twig
+ *
+ * A trip on its own page: the trip name (H1), its dates, the description,
+ * then "Stops" as a numbered list (field--field-stops.html.twig, each stop
+ * from node--itinerary-stop--teaser.html.twig), or "No stops yet."
+ *
+ * The Stops field is shown by the trip's display settings (rendered
+ * entity, Teaser view mode), so Drupal's access check decides which stops
+ * each visitor sees. Stops are in the order of the Stops field.
+ * Dates are shown in the time zone saved with them (Smart Date).
+ * The author box is not shown.
+ */
+#}
+{%
+  set classes = [
+    'node',
+    'node--type-' ~ node.bundle|clean_class,
+    not node.isPublished() ? 'is-unpublished',
+    view_mode ? view_mode|clean_class,
+  ]
+%}
+{% set start = node.field_trip_start.value %}
+{% set end = node.field_trip_end.value %}
+{% set start_tz = node.field_trip_start.timezone ?: null %}
+{% set end_tz = node.field_trip_end.timezone ?: null %}
+{% set stops = content.field_stops|render %}
+
+<article{{ attributes.addClass(classes) }}>
+  <div class="container">
+    <div class="row">
+      <div class="content col-12">
+        {{ title_prefix }}
+        <h1 class="tc-page-title">{{ label }}</h1>
+        {{ title_suffix }}
+
+        {% if start %}
+          <p class="tc-trip__dates">
+            {{ start|date('M j, Y', start_tz) }}{% if end %} – {{ end|date('M j, Y', end_tz) }}{% endif %}
+          </p>
+        {% endif %}
+
+        {% if node.field_description.value %}
+          <p class="tc-trip__description">{{ node.field_description.value|nl2br }}</p>
+        {% endif %}
+
+        {% set stops_content %}
+          {% if stops|trim %}
+            {{ stops }}
+          {% else %}
+            <p>{{ 'No stops yet.'|t }}</p>
+          {% endif %}
+        {% endset %}
+        {{ include('townscanada:section', {
+          heading: 'Stops'|t,
+          heading_id: 'tc-trip-stops-' ~ node.id,
+          content: stops_content,
+        }, false) }}
+      </div>
+    </div>
+  </div>
+</article>
