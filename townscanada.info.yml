@@ -13,13 +13,6 @@ libraries-override:
   hierarchical_taxonomy_menu/hierarchical_taxonomy_menu:
     js:
       js/hierarchical-taxonomy-menu.js: false
-  # Help text (?) toggle: Gin's script only, used by
-  # templates/form/form-element.html.twig. The button is styled with
-  # Bootstrap, so Gin's admin-theme CSS for it is not loaded.
-  gin/gin_description_toggle:
-    css:
-      theme:
-        dist/css/components/description_toggle.css: false
 
 ckeditor_stylesheets:
   - css/style.css

@@ -64,6 +64,15 @@
             myModal.show();
           });
         });
+
+        // A trigger with data-login-autoopen (the Trips and Bucket list
+        // prompts for visitors) opens the modal as soon as the page loads,
+        // with the same destination a click would give.
+        const autoOpenButton = document.querySelector('[data-bs-target="#loginModal"][data-login-autoopen]');
+        if (autoOpenButton) {
+          modal.dataset.destination = autoOpenButton.dataset.loginDestination || "";
+          myModal.show();
+        }
       });
     }
   };

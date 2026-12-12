@@ -289,6 +289,12 @@ a:hover {
 }
 
 /* --- Tabs --- */
+/* Drupal's tabs are Bootstrap pills (templates/navigation/menu-local-tasks.html.twig).
+   Bootstrap 5.3.3 sets the active pill to a fixed blue (bootstrap.css line
+   3896); its own variable is set to the theme's red instead. */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
 .tabs-primary {
   margin: 1rem 0;
 }
@@ -423,6 +429,23 @@ tr.region-title td {
   --bs-alert-color: #141619;
   --bs-alert-bg: #141619;
   --bs-alert-border-color: #bcbebf;
+}
+
+/* --- Switches (toggles) ---
+   Bootstrap 5.3.3 sets the switch's "on" and focus colours to a fixed blue
+   (bootstrap.css lines 2422-2430 and 2469-2471), so the theme's colours never
+   reach it. On: the theme's green (--bs-secondary). Off: Bootstrap's grey,
+   also while focused (its own grey knob, not the light blue one). The knob is
+   an SVG image, which cannot read CSS variables. */
+.form-switch .form-check-input:focus {
+  border-color: rgba(var(--bs-secondary-rgb), 0.5);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-secondary-rgb), 0.25);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.25%29'/%3e%3c/svg%3e");
+}
+.form-switch .form-check-input:checked {
+  background-color: var(--bs-secondary);
+  border-color: var(--bs-secondary);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
 }
 
 /* ============================================
@@ -2501,14 +2524,18 @@ footer[role="contentinfo"] a:not(.btn):focus {
    side by side, labels above, on phones too. Smart Date builds this markup in
    PHP, so Bootstrap classes can't be added without code; these rules only
    place its own elements. The date pickers are the phone's native ones
-   (input type="date"). */
+   (input type="date"). Smart Date's CSS makes .time-start and .time-end
+   flex rows that centre the date (or push it right/left on wide screens) and
+   centres the end date's text; display: block and text-align: start undo
+   that so each date fills its column under its label. */
 .smartdate--date-only .smartdate--time-inline {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 0.75rem;
 }
 .smartdate--date-only .smartdate--time-inline > .label:first-of-type { grid-area: 1 / 1; }
-.smartdate--date-only .smartdate--time-inline > .time-start { grid-area: 2 / 1; }
+.smartdate--date-only .smartdate--time-inline > .time-start { grid-area: 2 / 1; display: block; }
 .smartdate--date-only .smartdate--time-inline > .label:last-of-type { grid-area: 1 / 2; }
-.smartdate--date-only .smartdate--time-inline > .time-end { grid-area: 2 / 2; }
+.smartdate--date-only .smartdate--time-inline > .time-end { grid-area: 2 / 2; display: block; }
+.smartdate--date-only .smartdate--time-inline > .time-end .form-item { text-align: start; }
 .smartdate--date-only .smartdate--separator { display: none; }
