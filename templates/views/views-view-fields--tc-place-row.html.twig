@@ -16,7 +16,7 @@
  * tc_trips_itineraries View). A trip that already has the place is shown
  * ticked and can't be picked, and "On <trip>" shows under the place.
  * Picking a trip posts to helper_module.trip_add (TripStopsHelper adds the
- * stop, never twice, and returns to Trips). "New trip" opens the
+ * stop, never twice, and returns to this page). "New trip" opens the
  * new trip form. No trips yet: just a "Create a trip" button.
  *
  * On the Trips page (saved places in "tc_trips", saved towns in
@@ -73,7 +73,7 @@
 {# Passed as a render array so the component prints it as HTML, not text. #}
 {% set add_to_trip %}
   {# The trip list differs per member and changes when trips are saved. #}
-  {{ {'#cache': {'contexts': ['user'], 'tags': ['node_list']}} }}
+  {{ {'#cache': {'contexts': ['user', 'url.path'], 'tags': ['node_list']}} }}
   {% set on_trips = [] %}
   {% set open_trips = [] %}
   {% for trip in trips %}
@@ -89,9 +89,9 @@
       {% set open_trips = open_trips|merge([trip._entity]) %}
     {% endif %}
   {% endfor %}
-  <div class="tc-add-trip">
+  <div class="d-flex flex-column align-items-start gap-1 mt-1">
     {% if on_trips %}
-      <span class="tc-add-trip__on"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}</span>
+      <span class="small text-secondary"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}</span>
     {% endif %}
     <div class="d-flex flex-wrap align-items-center gap-2">
     {% if trips is empty %}
@@ -105,7 +105,7 @@
           {% endfor %}
           {% for trip in open_trips %}
             <li>
-              <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': place_id}) }}">
+              <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': place_id}, {'query': {'destination': path('<current>')}}) }}">
                 <button type="submit" class="dropdown-item">{{ trip.label }}</button>
               </form>
             </li>
@@ -122,7 +122,7 @@
 {% endif %}
 
 {% if view.id == 'tc_trips_towns' and remove_button %}
-  {% set add_to_trip %}<div class="tc-add-trip"><div class="d-flex flex-wrap align-items-center gap-2">{{ remove_button }}</div></div>{% endset %}
+  {% set add_to_trip %}<div class="d-flex flex-column align-items-start gap-1 mt-1"><div class="d-flex flex-wrap align-items-center gap-2">{{ remove_button }}</div></div>{% endset %}
 {% endif %}
 
 {{ include('townscanada:place-row', {

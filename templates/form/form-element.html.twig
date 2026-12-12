@@ -1,0 +1,176 @@
+{#
+/**
+ * @file
+ * form-element.html.twig
+ *
+ * The Bootstrap base theme's form element
+ * (bootstrap/templates/form/form-element.html.twig) with two additions:
+ *
+ * - Checkboxes are Bootstrap switches: .form-switch on the .form-check
+ *   wrapper (unless the base theme's checkbox_style is 'form-button').
+ *
+ * - Help text works like Gin's description toggle: a (?) button after the
+ *   label; the help text starts hidden and shows when the button is touched
+ *   or clicked. The markup matches Gin's form-element.html.twig
+ *   (.help-icon__description-container on the wrapper,
+ *   .help-icon__description-toggle button, .form-item__description on the
+ *   help text) and Gin's own script does the toggling
+ *   (gin/gin_description_toggle, dist/js/description_toggle.js). Gin's CSS
+ *   for it is dropped in townscanada.info.yml (libraries-override); the
+ *   button is a Bootstrap link button with the Line Awesome question icon.
+ *   Gin shows the toggle when its PHP sets description_toggle; here it is
+ *   any element whose help text is shown before or after it.
+ */
+#}
+
+{%
+  set label_attributes = label_attributes ? label_attributes : create_attribute()
+%}
+
+{% set show_description_toggle = description.content and description_display in ['before', 'after'] %}
+
+{% if type == 'checkbox' %}
+  {% set wrapperclass = checkbox_style != 'form-button' ? "form-check" %}
+  {% set labelclass = checkbox_style == 'form-button' ? 'btn btn-outline-primary' : "form-check-label"  %}
+  {% set inputclass = checkbox_style == 'form-button' ? 'btn-check' : "form-check-input" %}
+{% endif %}
+
+{% if type == 'radio' %}
+  {% set wrapperclass = checkbox_style != 'form-button' ? "form-check" %}
+  {% set labelclass = checkbox_style == 'form-button' ? 'btn btn-outline-primary' : "form-check-label"  %}
+  {% set inputclass = checkbox_style == 'form-button' ? 'btn-check' : "form-check-input" %}
+{% endif %}
+
+{%
+  set classes = [
+    'js-form-item',
+    'js-form-type-' ~ type|clean_class,
+    type in ['checkbox', 'radio'] ? type|clean_class : 'form-type-' ~ type|clean_class,
+    type in ['checkbox', 'radio'] ? wrapperclass,
+    (type == 'checkbox' and checkbox_style != 'form-button') or checkbox_style == 'form-switch' ? 'form-switch' : '',
+    type in ['checkbox'] ? 'mb-3',
+    'js-form-item-' ~ name|clean_class,
+    'form-item-' ~ name|clean_class,
+    title_display not in ['after', 'before'] ? 'form-no-label',
+    disabled == 'disabled' ? 'disabled',
+    errors ? 'has-error',
+    show_description_toggle ? 'help-icon__description-container',
+  ]
+%}
+
+{% if title_display == 'invisible' %}
+  {% if labelclass is defined %}
+    {% set labelclass = labelclass ~ ' visually-hidden' %}
+  {% else %}
+    {% set labelclass = 'visually-hidden' %}
+  {% endif %}
+{% endif %}
+
+{%
+  set description_classes = [
+    'description',
+    'text-muted',
+    show_description_toggle ? 'form-item__description',
+    description_display == 'invisible' or show_description_toggle ? 'visually-hidden',
+  ]
+%}
+
+{# The (?) button; Gin's script finds it by its class. #}
+{% set help_toggle %}
+  {{ attach_library('gin/gin_description_toggle') }}
+  <button type="button" class="help-icon__description-toggle btn btn-link p-0 ms-1 align-baseline text-decoration-none"><i class="la la-question-circle" aria-hidden="true"></i><span class="visually-hidden">{{ 'Help'|t }}</span></button>
+{% endset %}
+
+{% if type in ['checkbox', 'radio'] %}
+  <div{{ attributes.addClass(classes) }}>
+    {% if prefix is not empty %}
+      <span class="field-prefix">{{ prefix }}</span>
+    {% endif %}
+    {% if description_display == 'before' and description.content %}
+      <div{{ description.attributes.addClass(description_classes) }}>
+        {{ description.content }}
+      </div>
+    {% endif %}
+    {% if label_display in ['before', 'invisible'] %}
+      <label {{ label_attributes.addClass(labelclass).setAttribute('for', input_attributes.id) }}>
+        {{ input_title | raw }}
+      </label>
+      {% if show_description_toggle and label_display == 'before' %}{{ help_toggle }}{% endif %}
+    {% endif %}
+    {% if checkbox_style == 'form-button' %}
+      <input{{ input_attributes.addClass(inputclass).setAttribute('autocomplete', 'off') }}>
+    {% else %}
+      <input{{ input_attributes.addClass(inputclass) }}>
+    {% endif %}
+    {% if label_display == 'after' %}
+      <label {{ label_attributes.addClass(labelclass).setAttribute('for', input_attributes.id) }}>
+        {{ input_title | raw }}
+      </label>
+      {% if show_description_toggle %}{{ help_toggle }}{% endif %}
+    {% endif %}
+    {% if suffix is not empty %}
+      <span class="field-suffix">{{ suffix }}</span>
+    {% endif %}
+    {% if errors %}
+      <div class="invalid-feedback form-item--error-message">
+        {{ errors }}
+      </div>
+    {% endif %}
+    {% if description_display in ['after', 'invisible'] and description.content %}
+      <small{{ description.attributes.addClass(description_classes) }}>
+        {{ description.content }}
+      </small>
+    {% endif %}
+  </div>
+{% else %}
+  <div{{ attributes.addClass(classes, type not in ['date', 'time'] ? 'mb-3', float_label ? 'form-floating') }}>
+    {% if label_display in ['before', 'invisible'] %}
+      {% if show_description_toggle %}
+        <div class="help-icon d-flex align-items-baseline">
+          {{ label }}
+          {{ help_toggle }}
+        </div>
+      {% else %}
+        {{ label }}
+      {% endif %}
+    {% endif %}
+    {% if (prefix is not empty) or (suffix is not empty) %}
+      <div class="input-group{{ errors ? ' is-invalid' : '' }}">
+    {% endif %}
+    {% if prefix is not empty %}
+      <span class="input-group-text">{{ prefix }}</span>
+    {% endif %}
+    {% if description_display == 'before' and description.content %}
+      <div{{ description.attributes.addClass(description_classes) }}>
+        {{ description.content }}
+      </div>
+    {% endif %}
+    {{ children }}
+    {% if suffix is not empty %}
+      <span class="input-group-text">{{ suffix }}</span>
+    {% endif %}
+    {% if (prefix is not empty) or (suffix is not empty) %}
+      </div>
+    {% endif %}
+    {% if label_display == 'after' %}
+      {% if show_description_toggle %}
+        <div class="help-icon d-flex align-items-baseline">
+          {{ label }}
+          {{ help_toggle }}
+        </div>
+      {% else %}
+        {{ label }}
+      {% endif %}
+    {% endif %}
+    {% if errors %}
+      <div class="invalid-feedback form-item--error-message">
+        {{ errors }}
+      </div>
+    {% endif %}
+    {% if description_display in ['after', 'invisible'] and description.content %}
+      <small{{ description.attributes.addClass(description_classes) }}>
+        {{ description.content }}
+      </small>
+    {% endif %}
+  </div>
+{% endif %}

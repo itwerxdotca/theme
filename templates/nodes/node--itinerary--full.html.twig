@@ -3,14 +3,28 @@
  * @file
  * node--itinerary--full.html.twig
  *
- * A trip on its own page: the trip name (H1), its dates, the description,
- * then "Stops" as a numbered list (field--field-stops.html.twig, each stop
- * from node--itinerary-stop--teaser.html.twig), or "No stops yet."
+ * A trip on its own page (the Trip page design):
+ * - "Trips" back link (owner only; the Trips page is theirs).
+ * - "[real name]'s [trip name]" as the H1, its dates and the description.
+ *   Edit and Delete come from Drupal's tabs, so they are not repeated here.
+ * - The stops grouped by town, in trip order, as an accordion: each town's
+ *   header has the province stripe and number (.province-<code>), the name,
+ *   and "Province · n places"; open, it lists the town's places (place-row
+ *   component; the stop's date and notes for the owner only). The first
+ *   town is open.
+ *   A town is a stop of its own (field_town) or the town of a place stop
+ *   (the place's field_canadian_towns). Places with no town are grouped
+ *   under "Other places".
+ * - Owner only: a hint that order and adding are done on the Trips page.
  *
- * The Stops field is shown by the trip's display settings (rendered
- * entity, Teaser view mode), so Drupal's access check decides which stops
- * each visitor sees. Stops are in the order of the Stops field.
- * Dates are shown in the time zone saved with them (Smart Date).
+ * Stops are read from the field directly, so visibility is checked here:
+ * visitors see published stops, places and towns only; the owner sees all.
+ * Every .entity on a field that can be empty is checked with isEmpty()
+ * first: on an empty reference field, Twig's .entity returns the entity
+ * that owns the field.
+ * Dates and stop notes are shown to the owner only, never to visitors:
+ * on a public trip they would tell anyone where the member will be, and
+ * when. Dates are shown in the time zone saved with them (Smart Date).
  * The author box is not shown.
  */
 #}
@@ -22,42 +36,122 @@
     view_mode ? view_mode|clean_class,
   ]
 %}
+{% set provinces = {'yt': 'Yukon', 'nt': 'Northwest Territories', 'nu': 'Nunavut', 'bc': 'British Columbia', 'ab': 'Alberta', 'sk': 'Saskatchewan', 'mb': 'Manitoba', 'on': 'Ontario', 'qc': 'Quebec', 'nb': 'New Brunswick', 'pe': 'Prince Edward Island', 'ns': 'Nova Scotia', 'nl': 'Newfoundland and Labrador'} %}
+{% set is_owner = logged_in and user.id == node.getOwnerId() %}
+{# Trip dates: one Smart Date range (field_trip_start holds start and end). #}
 {% set start = node.field_trip_start.value %}
-{% set end = node.field_trip_end.value %}
-{% set start_tz = node.field_trip_start.timezone ?: null %}
-{% set end_tz = node.field_trip_end.timezone ?: null %}
-{% set stops = content.field_stops|render %}
+{% set end = node.field_trip_start.end_value %}
+{% set trip_tz = node.field_trip_start.timezone ?: null %}
+
+{# Group the visible stops by town, in trip order. #}
+{% set order = [] %}
+{% set groups = {} %}
+{% set tags = [] %}
+{% for item in node.field_stops %}
+  {% set stop = item.entity %}
+  {% if stop and (is_owner or stop.isPublished()) %}
+    {% set tags = tags|merge(stop.getCacheTags()) %}
+    {% set place = stop.hasField('field_place') and not stop.field_place.isEmpty() ? stop.field_place.entity : null %}
+    {% set place = place and (is_owner or place.isPublished()) ? place : null %}
+    {% set own_town = stop.hasField('field_town') and not stop.field_town.isEmpty() ? stop.field_town.entity : null %}
+    {% set town = own_town ?: (place and place.hasField('field_canadian_towns') and not place.field_canadian_towns.isEmpty() ? place.field_canadian_towns.entity : null) %}
+    {% set town = town and (is_owner or town.isPublished()) ? town : null %}
+    {% if own_town or place %}
+      {% set key = town ? 't' ~ town.id : 'other' %}
+      {% if key not in order %}
+        {% set order = order|merge([key]) %}
+        {% set groups = groups|merge({(key): {'town': town, 'places': []}}) %}
+        {% if town %}{% set tags = tags|merge(town.getCacheTags()) %}{% endif %}
+      {% endif %}
+      {% if place and not own_town %}
+        {% set group = groups[key] %}
+        {% set group = group|merge({'places': group.places|merge([{'stop': stop, 'place': place}])}) %}
+        {% set groups = groups|merge({(key): group}) %}
+        {% set tags = tags|merge(place.getCacheTags()) %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{{ {'#cache': {'contexts': ['user'], 'tags': tags}} }}
+{% set accordion_id = 'tc-trip-' ~ node.id %}
 
 <article{{ attributes.addClass(classes) }}>
   <div class="container">
     <div class="row">
-      <div class="content col-12">
-        {{ title_prefix }}
-        <h1 class="tc-page-title">{{ label }}</h1>
-        {{ title_suffix }}
-
-        {% if start %}
-          <p class="tc-trip__dates">
-            {{ start|date('M j, Y', start_tz) }}{% if end %} – {{ end|date('M j, Y', end_tz) }}{% endif %}
-          </p>
+      <div class="content col-12 d-flex flex-column gap-3 pt-5 pb-5">
+        {% if is_owner %}
+          <a class="align-self-start d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none" href="{{ path('view.tc_trips_itineraries.page_1', {'user': node.getOwnerId()}) }}"><i class="la la-angle-left" aria-hidden="true"></i>{{ 'Trips'|t }}</a>
         {% endif %}
 
-        {% if node.field_description.value %}
-          <p class="tc-trip__description">{{ node.field_description.value|nl2br }}</p>
-        {% endif %}
-
-        {% set stops_content %}
-          {% if stops|trim %}
-            {{ stops }}
-          {% else %}
-            <p>{{ 'No stops yet.'|t }}</p>
+        <div class="d-flex flex-column gap-2">
+          {{ title_prefix }}
+          <h1 class="tc-page-title mb-0">{{ "@name's @trip"|t({'@name': node.getOwner().getDisplayName(), '@trip': node.label}) }}</h1>
+          {{ title_suffix }}
+          {% if is_owner and start %}
+            <p class="text-secondary mb-0">{{ start|date('M j, Y', trip_tz) }}{% if end and end|date('Ymd', trip_tz) != start|date('Ymd', trip_tz) %} – {{ end|date('M j, Y', trip_tz) }}{% endif %}</p>
           {% endif %}
-        {% endset %}
-        {{ include('townscanada:section', {
-          heading: 'Stops'|t,
-          heading_id: 'tc-trip-stops-' ~ node.id,
-          content: stops_content,
-        }, false) }}
+          {% if node.field_description.value %}
+            <p class="mb-0">{{ node.field_description.value|nl2br }}</p>
+          {% endif %}
+        </div>
+
+        {% if order is not empty %}
+          <div class="accordion tc-trips" id="{{ accordion_id }}">
+            {% for key in order %}
+              {% set group = groups[key] %}
+              {% set town = group.town %}
+              {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+              {% set count = group.places|length %}
+              {% set panel_id = accordion_id ~ '-' ~ key %}
+              <div class="accordion-item{{ code ? ' province-' ~ code }}">
+                <h2 class="accordion-header" id="{{ panel_id }}-heading">
+                  <button class="accordion-button py-0 ps-0 gap-2{{ loop.first ? '' : ' collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#{{ panel_id }}" aria-expanded="{{ loop.first ? 'true' : 'false' }}" aria-controls="{{ panel_id }}">
+                    <span class="tc-stop__strip align-self-stretch flex-shrink-0" aria-hidden="true"></span>
+                    <span class="tc-stop__num rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 small fw-bold my-3">{{ loop.index }}</span>
+                    <span class="d-flex flex-column flex-grow-1 py-2">
+                      <span class="h2 fs-5 mb-0">{{ town ? town.label : 'Other places'|t }}</span>
+                      {% if town %}
+                        <span class="small text-secondary">{{ (provinces[code] ?? '') ~ (provinces[code] is defined ? ' · ' : '') }}{{ count == 0 ? 'No places yet'|t : (count == 1 ? '1 place'|t : '@n places'|t({'@n': count})) }}</span>
+                      {% endif %}
+                    </span>
+                  </button>
+                </h2>
+                <div id="{{ panel_id }}" class="accordion-collapse collapse{{ loop.first ? ' show' }}" aria-labelledby="{{ panel_id }}-heading">
+                  <div class="accordion-body py-1">
+                    {% if town %}
+                      <a class="d-inline-block small fw-semibold text-decoration-none py-2" href="{{ path('entity.taxonomy_term.canonical', {'taxonomy_term': town.id}) }}">{{ 'About @town'|t({'@town': town.label}) }}</a>
+                    {% endif %}
+                    {% if group.places %}
+                      <ol class="tc-place-list">
+                        {% for entry in group.places %}
+                          {% set stop = entry.stop %}
+                          {% set meta = '' %}
+                          {% if is_owner and stop.hasField('field_stop_date') and stop.field_stop_date.value %}
+                            {% set tz = stop.field_stop_date.timezone ?: null %}
+                            {% set all_day = (stop.field_stop_date.end_value - stop.field_stop_date.value) >= 86340 %}
+                            {% set meta = stop.field_stop_date.value|date(all_day ? 'D, M j' : 'D, M j · g:i a', tz) %}
+                          {% endif %}
+                          {{ include('townscanada:place-row', {
+                            title: entry.place.label,
+                            url: path('entity.node.canonical', {'node': entry.place.id}),
+                            meta: meta,
+                            details: is_owner and stop.hasField('field_stop_notes') and not stop.field_stop_notes.isEmpty() ? stop.field_stop_notes|view({'label': 'hidden'}) : '',
+                          }, false) }}
+                        {% endfor %}
+                      </ol>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-secondary mb-0">{{ 'No stops yet.'|t }}</p>
+        {% endif %}
+
+        {% if is_owner %}
+          <p class="small text-secondary mb-0">{{ 'To change the order or add places, use Trips.'|t }}</p>
+        {% endif %}
       </div>
     </div>
   </div>

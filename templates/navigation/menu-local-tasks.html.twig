@@ -1,0 +1,27 @@
+{#
+/**
+ * @file
+ * menu-local-tasks.html.twig
+ *
+ * Drupal's tabs (View, Edit, Delete on content; the account tabs on a
+ * member's profile). They stay where the block puts them, under the
+ * breadcrumb, and are shown as small Bootstrap pills instead of folder
+ * tabs: the active one in the theme's primary colour, the rest as plain
+ * links. Bootstrap classes only, no theme CSS.
+ *
+ * No <nav> here: the tabs block already wraps this in
+ * <nav class="tabs" aria-label="Tabs">.
+ *
+ * Available variables:
+ * - primary: HTML list items representing primary tasks.
+ * - secondary: HTML list items representing secondary tasks.
+ */
+#}
+{% if primary %}
+  <h2 class="visually-hidden">{{ 'Primary tabs'|t }}</h2>
+  <ul class="nav nav-pills primary gap-2 small my-2">{{ primary }}</ul>
+{% endif %}
+{% if secondary %}
+  <h2 class="visually-hidden">{{ 'Secondary tabs'|t }}</h2>
+  <ul class="nav nav-pills secondary gap-2 small mb-2">{{ secondary }}</ul>
+{% endif %}
