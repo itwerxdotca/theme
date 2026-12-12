@@ -9,17 +9,14 @@
  * - Checkboxes are Bootstrap switches: .form-switch on the .form-check
  *   wrapper (unless the base theme's checkbox_style is 'form-button').
  *
- * - Help text works like Gin's description toggle: a (?) button after the
- *   label; the help text starts hidden and shows when the button is touched
- *   or clicked. The markup matches Gin's form-element.html.twig
- *   (.help-icon__description-container on the wrapper,
- *   .help-icon__description-toggle button, .form-item__description on the
- *   help text) and Gin's own script does the toggling
- *   (gin/gin_description_toggle, dist/js/description_toggle.js). Gin's CSS
- *   for it is dropped in townscanada.info.yml (libraries-override); the
- *   button is a Bootstrap link button with the Line Awesome question icon.
- *   Gin shows the toggle when its PHP sets description_toggle; here it is
- *   any element whose help text is shown before or after it.
+ * - Help text toggle: a (?) button after the label; the help text starts
+ *   hidden and shows when the button is touched or clicked. Bootstrap's
+ *   Collapse does the toggling (data-bs-toggle="collapse", data-bs-target =
+ *   the help text's id; the help text has .collapse). Bootstrap's JS is
+ *   already on every page (townscanada/bootstrap-js), so no other script or
+ *   library is needed. The button is a Bootstrap link button with the Line
+ *   Awesome question icon. Shown on any element whose help text is shown
+ *   before or after it and has an id.
  */
 #}
 
@@ -27,7 +24,7 @@
   set label_attributes = label_attributes ? label_attributes : create_attribute()
 %}
 
-{% set show_description_toggle = description.content and description_display in ['before', 'after'] %}
+{% set show_description_toggle = description.content and description.attributes.id and description_display in ['before', 'after'] %}
 
 {% if type == 'checkbox' %}
   {% set wrapperclass = checkbox_style != 'form-button' ? "form-check" %}
@@ -54,7 +51,6 @@
     title_display not in ['after', 'before'] ? 'form-no-label',
     disabled == 'disabled' ? 'disabled',
     errors ? 'has-error',
-    show_description_toggle ? 'help-icon__description-container',
   ]
 %}
 
@@ -70,15 +66,14 @@
   set description_classes = [
     'description',
     'text-muted',
-    show_description_toggle ? 'form-item__description',
-    description_display == 'invisible' or show_description_toggle ? 'visually-hidden',
+    show_description_toggle ? 'collapse',
+    description_display == 'invisible' ? 'visually-hidden',
   ]
 %}
 
-{# The (?) button; Gin's script finds it by its class. #}
+{# The (?) button; Bootstrap's Collapse shows and hides the help text. #}
 {% set help_toggle %}
-  {{ attach_library('gin/gin_description_toggle') }}
-  <button type="button" class="help-icon__description-toggle btn btn-link p-0 ms-1 align-baseline text-decoration-none"><i class="la la-question-circle" aria-hidden="true"></i><span class="visually-hidden">{{ 'Help'|t }}</span></button>
+  <button type="button" class="btn btn-link p-0 ms-1 align-baseline text-decoration-none" data-bs-toggle="collapse" data-bs-target="#{{ description.attributes.id }}" aria-controls="{{ description.attributes.id }}" aria-expanded="false"><i class="la la-question-circle" aria-hidden="true"></i><span class="visually-hidden">{{ 'Help'|t }}</span></button>
 {% endset %}
 
 {% if type in ['checkbox', 'radio'] %}
@@ -126,7 +121,7 @@
   <div{{ attributes.addClass(classes, type not in ['date', 'time'] ? 'mb-3', float_label ? 'form-floating') }}>
     {% if label_display in ['before', 'invisible'] %}
       {% if show_description_toggle %}
-        <div class="help-icon d-flex align-items-baseline">
+        <div class="d-flex align-items-baseline">
           {{ label }}
           {{ help_toggle }}
         </div>
@@ -154,7 +149,7 @@
     {% endif %}
     {% if label_display == 'after' %}
       {% if show_description_toggle %}
-        <div class="help-icon d-flex align-items-baseline">
+        <div class="d-flex align-items-baseline">
           {{ label }}
           {{ help_toggle }}
         </div>
