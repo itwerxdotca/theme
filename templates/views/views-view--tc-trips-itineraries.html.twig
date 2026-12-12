@@ -1,0 +1,52 @@
+{#
+/**
+ * @file
+ * The "tc_trips_itineraries" View: the Trips page (page_1 at
+ * user/{user}/trips, only for that member: the argument is validated with
+ * "update" access; page_2 at /trips, the same page for whoever is logged
+ * in). The trips themselves are the accordion in
+ * views-view-unformatted--tc-trips-itineraries.html.twig. block_1 is read
+ * by the bucket list templates for the member's trips.
+ *
+ * Visitors: "Trips" with a short line and the login button, which brings
+ * them back to /trips afterwards (data-login-destination, js/tclogin.js).
+ * Otherwise the View: its header (the H1 and Plan a trip), a link to the
+ * Bucket list, then the trips, or the empty text when there are none.
+ * Views picks this template by its name (views-view--<view id>).
+ */
+#}
+{%
+  set classes = [
+    'view',
+    'view-' ~ id|clean_class,
+    'view-id-' ~ id,
+    'view-display-id-' ~ display_id,
+    dom_id ? 'js-view-dom-id-' ~ dom_id,
+  ]
+%}
+<div{{ attributes.addClass(classes) }}>
+  {{ title_prefix }}
+  {{ title_suffix }}
+
+  {% if not logged_in %}
+    <h1 class="tc-page-title">{{ 'Trips'|t }}</h1>
+    <p>{{ 'Save towns and places to your bucket list and plan your trips.'|t }}</p>
+    <p><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="/trips">{{ 'Log in to see your trips'|t }}</button></p>
+  {% else %}
+    {% if header %}
+      <div class="view-header">
+        {{ header }}
+      </div>
+    {% endif %}
+    <p><a class="fw-semibold" href="{{ path('view.tc_trips.page_1', {'user': user.id}) }}">{{ 'Your bucket list'|t }} <i class="la la-arrow-right" aria-hidden="true"></i></a></p>
+    {% if rows %}
+      <div class="view-content">
+        {{ rows }}
+      </div>
+    {% elseif empty %}
+      <div class="view-empty">
+        {{ empty }}
+      </div>
+    {% endif %}
+  {% endif %}
+</div>

@@ -4,17 +4,23 @@
  * Your trips (the "tc_trips_itineraries" View) as an accordion, as in the
  * Trips page design (Bootstrap accordion underneath).
  *
- * Each trip: the button shows the stop count (small red label) over the
- * trip's name (Courier, indigo). Open:
+ * Each trip: the button shows the number of towns and places (small red
+ * label) over the trip's name (Courier, indigo). Open:
  * - "View trip" (the trip page) and "Edit" (its edit form).
- * - Its stops in order: drag handle (drag and drop comes with the theme JS
- *   and TripStopsHelper), a number in the province colour (the town's
- *   field_province_code, .province-<code> in css/style.css), the place and
- *   its town, and Remove (posts to helper_module.trip_remove).
- * - "Add a place": your bucket list places not on this trip yet, each with
- *   a province colour strip and Add (posts to helper_module.trip_add;
- *   TripStopsHelper never adds a place twice).
- * One trip open at a time (data-bs-parent).
+ * - Its stops grouped by town, in trip order: a town is a stop of its own
+ *   (field_town) or the town of a place stop (the place's
+ *   field_canadian_towns). Each town is a card: drag handle, number and
+ *   stripe in the province colour (.province-<code>), name, province and
+ *   place count, and Remove (removes the town and its places). Its places
+ *   are listed under it, each with a drag handle and Remove. Places with no
+ *   town are grouped under "Other places".
+ * - Dragging a town moves it with its places; places move within their
+ *   town (js/trip-stops.js, saved through helper_module.trip_order).
+ * - "Add from your bucket list": your saved towns and places not on this
+ *   trip yet, each with Add (helper_module.trip_add_town / trip_add).
+ * One trip open at a time (data-bs-parent). Every .entity on a field that
+ * can be empty is checked with isEmpty() first: on an empty reference
+ * field, Twig's .entity returns the entity that owns the field.
  *
  * Available variables:
  * - rows: The View's rows; row.content['#row']._entity is the trip.
@@ -22,79 +28,147 @@
  * - user: The logged-in member (the bucket list is theirs).
  */
 #}
-{{ {'#cache': {'contexts': ['user'], 'tags': ['node_list', 'flagging_list']}} }}
+{{ {'#cache': {'contexts': ['user'], 'tags': ['node_list', 'flagging_list', 'taxonomy_term_list']}} }}
+{{ attach_library('townscanada/trip-stops') }}
+{% set provinces = {'yt': 'Yukon', 'nt': 'Northwest Territories', 'nu': 'Nunavut', 'bc': 'British Columbia', 'ab': 'Alberta', 'sk': 'Saskatchewan', 'mb': 'Manitoba', 'on': 'Ontario', 'qc': 'Quebec', 'nb': 'New Brunswick', 'pe': 'Prince Edward Island', 'ns': 'Nova Scotia', 'nl': 'Newfoundland and Labrador'} %}
 {% set accordion_id = 'tc-trips-' ~ view.dom_id %}
-{% set saved = drupal_view_result('tc_trips', 'page_1', user.id) %}
+{% set saved_places = drupal_view_result('tc_trips', 'page_1', user.id) %}
+{% set saved_towns = drupal_view_result('tc_trips_towns', 'block_1') %}
 <div class="accordion tc-trips" id="{{ accordion_id }}">
   {% for row in rows %}
     {% set trip = row.content['#row']._entity %}
     {% set panel_id = accordion_id ~ '-' ~ trip.id %}
-    {% set count = trip.field_stops|length %}
-    {% set on_trip = [] %}
+
+    {# Group the stops by town, in trip order. #}
+    {% set order = [] %}
+    {% set groups = {} %}
+    {% set place_ids = [] %}
+    {% for item in trip.field_stops %}
+      {% set stop = item.entity %}
+      {% if stop %}
+        {% set place = stop.hasField('field_place') and not stop.field_place.isEmpty() ? stop.field_place.entity : null %}
+        {% set own_town = stop.hasField('field_town') and not stop.field_town.isEmpty() ? stop.field_town.entity : null %}
+        {% set town = own_town ?: (place and place.hasField('field_canadian_towns') and not place.field_canadian_towns.isEmpty() ? place.field_canadian_towns.entity : null) %}
+        {% set key = town ? 't' ~ town.id : 'other' %}
+        {% if key not in order %}
+          {% set order = order|merge([key]) %}
+          {% set groups = groups|merge({(key): {'town': town, 'town_stop': null, 'places': []}}) %}
+        {% endif %}
+        {% set group = groups[key] %}
+        {% if own_town %}
+          {% set group = group|merge({'town_stop': stop}) %}
+        {% elseif place %}
+          {% set group = group|merge({'places': group.places|merge([{'stop': stop, 'place': place}])}) %}
+          {% set place_ids = place_ids|merge([place.id]) %}
+        {% endif %}
+        {% set groups = groups|merge({(key): group}) %}
+      {% endif %}
+    {% endfor %}
+    {% set town_count = order|filter(k => k != 'other')|length %}
+    {% set place_count = place_ids|length %}
+    {% set summary = [] %}
+    {% if town_count %}
+      {% set summary = summary|merge([town_count == 1 ? '1 town'|t : '@n towns'|t({'@n': town_count})]) %}
+    {% endif %}
+    {% if place_count %}
+      {% set summary = summary|merge([place_count == 1 ? '1 place'|t : '@n places'|t({'@n': place_count})]) %}
+    {% endif %}
+
     <div class="accordion-item">
       <h3 class="accordion-header" id="{{ panel_id }}-heading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#{{ panel_id }}" aria-expanded="false" aria-controls="{{ panel_id }}">
-          <span class="tc-trips__label">
-            <span class="tc-trips__count{{ count == 0 ? ' tc-trips__count--empty' }}">{{ count == 0 ? 'No stops yet'|t : (count == 1 ? '1 stop'|t : '@count stops'|t({'@count': count})) }}</span>
-            <span class="tc-trips__name">{{ trip.label }}</span>
+          <span class="d-flex flex-column">
+            <span class="small fw-bold text-uppercase {{ summary is empty ? 'text-secondary' : 'text-primary' }}">{{ summary ? summary|join(' · ') : 'No stops yet'|t }}</span>
+            <span class="h2 fs-5 mb-0">{{ trip.label }}</span>
           </span>
         </button>
       </h3>
       <div id="{{ panel_id }}" class="accordion-collapse collapse" aria-labelledby="{{ panel_id }}-heading" data-bs-parent="#{{ accordion_id }}">
         <div class="accordion-body">
-          <div class="tc-trips__links">
+          <div class="d-flex flex-wrap gap-2 mb-2">
             <a class="btn btn-sm tc-btn-indigo" href="{{ path('entity.node.canonical', {'node': trip.id}) }}">{{ 'View trip'|t }}</a>
-            <a class="btn btn-sm tc-btn-indigo-line" href="{{ path('entity.node.edit_form', {'node': trip.id}) }}">{{ 'Edit'|t }}</a>
+            <a class="btn btn-sm tc-btn-indigo" href="{{ path('entity.node.edit_form', {'node': trip.id}) }}">{{ 'Edit'|t }}</a>
           </div>
 
-          {% if count %}
-            <p class="tc-trips__hint">{{ 'Drag a stop to change the order.'|t }}</p>
-            <ol class="tc-stops" data-tc-trip="{{ trip.id }}">
-              {% for item in trip.field_stops %}
-                {% set stop = item.entity %}
-                {% if stop %}
-                  {% set place = stop.field_place.entity %}
-                  {% set town = place and place.hasField('field_canadian_towns') ? place.field_canadian_towns.entity : null %}
-                  {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
-                  {% if place %}
-                    {% set on_trip = on_trip|merge([place.id]) %}
-                  {% endif %}
-                  <li class="tc-stop" data-tc-stop="{{ stop.id }}">
-                    <span class="tc-stop__handle" role="img" aria-label="{{ 'Drag to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
-                    <span class="tc-stop__num{{ code ? ' province-' ~ code }}">{{ loop.index }}</span>
-                    <span class="tc-stop__text">
-                      {% if place %}
-                        <a class="tc-stop__title" href="{{ path('entity.node.canonical', {'node': place.id}) }}">{{ place.label }}</a>
-                        {% if town %}
-                          <span class="tc-stop__meta">{{ town.label }}</span>
-                        {% endif %}
+          {% if order is empty %}
+            <ol class="small text-secondary ps-3 mb-0">
+              <li>{{ 'Save towns and places to your bucket list.'|t }}</li>
+              <li>{{ 'Add them to this trip.'|t }}</li>
+            </ol>
+          {% else %}
+            <p class="small text-secondary mb-1">{{ 'Drag a town or a place to change the order.'|t }}</p>
+            <div class="tc-town-groups" data-tc-order-url="{{ path('helper_module.trip_order', {'node': trip.id}) }}">
+              {% for key in order %}
+                {% set group = groups[key] %}
+                {% set town = group.town %}
+                {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+                {% set count = group.places|length %}
+                <div class="tc-town-group border rounded overflow-hidden mt-2 bg-white{{ code ? ' province-' ~ code }}"{% if group.town_stop %} data-tc-town-stop="{{ group.town_stop.id }}"{% endif %}>
+                  <div class="tc-town-group__head d-flex align-items-center gap-2 py-2 pe-2 bg-light">
+                    <span class="tc-stop__strip align-self-stretch rounded flex-shrink-0" aria-hidden="true"></span>
+                    <span class="tc-stop__handle d-flex align-items-center justify-content-center flex-shrink-0 text-secondary px-2 py-2" role="img" aria-label="{{ 'Drag town to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
+                    <span class="tc-stop__num rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 small fw-bold">{{ loop.index }}</span>
+                    <span class="d-flex flex-column flex-grow-1">
+                      {% if town %}
+                        <a class="h2 fs-5 mb-0 text-body text-decoration-none" href="{{ path('entity.taxonomy_term.canonical', {'taxonomy_term': town.id}) }}">{{ town.label }}</a>
+                        <span class="small text-secondary">{{ (provinces[code] ?? '') ~ (provinces[code] is defined ? ' · ' : '') }}{{ count == 0 ? 'No places yet'|t : (count == 1 ? '1 place'|t : '@n places'|t({'@n': count})) }}</span>
                       {% else %}
-                        <span class="tc-stop__title">{{ stop.label }}</span>
+                        <span class="h2 fs-5 mb-0">{{ 'Other places'|t }}</span>
                       {% endif %}
                     </span>
-                    <form method="post" action="{{ path('helper_module.trip_remove', {'node': trip.id, 'stop': stop.id}) }}">
-                      <button type="submit" class="btn btn-primary btn-sm">{{ 'Remove'|t }}</button>
-                    </form>
-                  </li>
-                {% endif %}
+                    {% if town %}
+                      <form method="post" action="{{ path('helper_module.trip_remove_town', {'node': trip.id, 'taxonomy_term': town.id}) }}">
+                        <button type="submit" class="btn btn-primary btn-sm" aria-label="{{ 'Remove @town and its places from this trip'|t({'@town': town.label}) }}">{{ 'Remove'|t }}</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                  <ol class="tc-stops list-unstyled mb-0 ps-1 pe-2">
+                    {% for entry in group.places %}
+                      <li class="tc-stop d-flex align-items-center gap-2 py-2 border-top bg-white" data-tc-stop="{{ entry.stop.id }}">
+                        <span class="tc-stop__handle d-flex align-items-center justify-content-center flex-shrink-0 text-secondary px-2 py-2" role="img" aria-label="{{ 'Drag to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
+                        <span class="d-flex flex-column flex-grow-1">
+                          <a class="fw-semibold text-body text-decoration-none" href="{{ path('entity.node.canonical', {'node': entry.place.id}) }}">{{ entry.place.label }}</a>
+                        </span>
+                        <form method="post" action="{{ path('helper_module.trip_remove', {'node': trip.id, 'stop': entry.stop.id}) }}">
+                          <button type="submit" class="btn btn-primary btn-sm">{{ 'Remove'|t }}</button>
+                        </form>
+                      </li>
+                    {% endfor %}
+                  </ol>
+                </div>
               {% endfor %}
-            </ol>
+            </div>
           {% endif %}
 
-          {% set to_add = saved|filter(r => r._entity.id not in on_trip) %}
-          <p class="tc-trips__subhead">{{ 'Add a place'|t }}</p>
-          {% if to_add %}
-            <ul class="tc-stops tc-stops--add">
-              {% for r in to_add %}
+          {% set towns_to_add = saved_towns|filter(r => ('t' ~ r._entity.id) not in order) %}
+          {% set places_to_add = saved_places|filter(r => r._entity.id not in place_ids) %}
+          <p class="small fw-bold text-uppercase text-secondary mt-3 mb-0">{{ 'Add from your bucket list'|t }}</p>
+          {% if towns_to_add or places_to_add %}
+            <ul class="list-unstyled mb-0">
+              {% for r in towns_to_add %}
+                {% set town = r._entity %}
+                {% set code = town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+                <li class="d-flex align-items-center gap-2 py-2 border-top">
+                  <span class="tc-stop__strip align-self-stretch rounded flex-shrink-0{{ code ? ' province-' ~ code }}" aria-hidden="true"></span>
+                  <span class="d-flex flex-column flex-grow-1">
+                    <span class="fw-semibold text-body text-decoration-none">{{ town.label }}</span>
+                    <span class="small text-secondary">{{ 'Town'|t }}{{ provinces[code] is defined ? ' · ' ~ provinces[code] }}</span>
+                  </span>
+                  <form method="post" action="{{ path('helper_module.trip_add_town', {'node': trip.id, 'taxonomy_term': town.id}) }}">
+                    <button type="submit" class="btn btn-secondary btn-sm">{{ 'Add'|t }}</button>
+                  </form>
+                </li>
+              {% endfor %}
+              {% for r in places_to_add %}
                 {% set place = r._entity %}
-                {% set town = place.hasField('field_canadian_towns') ? place.field_canadian_towns.entity : null %}
+                {% set town = place.hasField('field_canadian_towns') and not place.field_canadian_towns.isEmpty() ? place.field_canadian_towns.entity : null %}
                 {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
-                <li class="tc-stop">
-                  <span class="tc-stop__strip{{ code ? ' province-' ~ code }}" aria-hidden="true"></span>
-                  <span class="tc-stop__text">
-                    <span class="tc-stop__title">{{ place.label }}</span>
+                <li class="d-flex align-items-center gap-2 py-2 border-top">
+                  <span class="tc-stop__strip align-self-stretch rounded flex-shrink-0{{ code ? ' province-' ~ code }}" aria-hidden="true"></span>
+                  <span class="d-flex flex-column flex-grow-1">
+                    <span class="fw-semibold text-body text-decoration-none">{{ place.label }}</span>
                     {% if town %}
-                      <span class="tc-stop__meta">{{ town.label }}</span>
+                      <span class="small text-secondary">{{ town.label }}</span>
                     {% endif %}
                   </span>
                   <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': place.id}) }}">
@@ -104,7 +178,7 @@
               {% endfor %}
             </ul>
           {% else %}
-            <p class="tc-trips__hint">{{ 'Every place in your bucket list is on this trip. Save more places to add them here.'|t }}</p>
+            <p class="small text-secondary mb-1">{{ 'Everything in your bucket list is on this trip. Save more towns and places to add them here.'|t }}</p>
           {% endif %}
         </div>
       </div>

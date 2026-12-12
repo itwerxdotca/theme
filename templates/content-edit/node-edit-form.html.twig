@@ -1,0 +1,44 @@
+{#
+/**
+ * @file
+ * Theme override for the node add/edit form (theme hook node_edit_form).
+ *
+ * Other content types: the Bootstrap base theme's layout, unchanged
+ * (themes/contrib/bootstrap/templates/content-edit/node-edit-form.html.twig).
+ *
+ * Trip forms (node_itinerary_form, node_itinerary_edit_form):
+ * - form.footer first, so "Make it public" (the Published checkbox, which
+ *   core puts in #group 'footer') sits above the title. The group is
+ *   printed, not form.status: core's preRenderGroup marks a grouped element
+ *   as printed at its own spot.
+ * - form.advanced is not printed, so the Revision information box (and
+ *   anything else in the advanced panels) does not show. Revisions are off
+ *   for trips.
+ *
+ * Available variables:
+ * - form: The node add/edit form.
+ */
+#}
+{% if form['#form_id'] in ['node_itinerary_form', 'node_itinerary_edit_form'] %}
+  <div class="content clearfix row">
+    <div class="col-xl-8 layout-region layout-region-node-main">
+      {{ form.footer }}
+      {{ form|without('advanced', 'footer', 'actions') }}
+    </div>
+    <div class="col-12 layout-region-node-footer">
+      {{ form.actions }}
+    </div>
+  </div>
+{% else %}
+  <div class="content clearfix row">
+    <div class="col-xl-8 layout-region layout-region-node-main">
+      {{ form|without('advanced', 'actions') }}
+    </div>
+    <div class="col-xl-4 layout-region-node-secondary">
+      {{ form.advanced }}
+    </div>
+    <div class="col layout-region-node-footer">
+      {{ form.actions }}
+    </div>
+  </div>
+{% endif %}
