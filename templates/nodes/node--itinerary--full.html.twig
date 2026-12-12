@@ -4,7 +4,7 @@
  * node--itinerary--full.html.twig
  *
  * A trip on its own page (the Trip page design):
- * - "Trips" back link (owner only; the Trips page is theirs).
+ * - "My trips" back link (owner only; the Trips page is theirs).
  * - "[real name]'s [trip name]" as the H1, its dates and the description.
  *   Edit and Delete come from Drupal's tabs, so they are not repeated here.
  * - The stops grouped by town, in trip order, as an accordion: each town's
@@ -80,7 +80,7 @@
     <div class="row">
       <div class="content col-12 d-flex flex-column gap-3 pt-5 pb-5">
         {% if is_owner %}
-          <a class="align-self-start d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none" href="{{ path('view.tc_trips_itineraries.page_1', {'user': node.getOwnerId()}) }}"><i class="la la-angle-left" aria-hidden="true"></i>{{ 'Trips'|t }}</a>
+          <a class="align-self-start d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none" href="{{ path('view.tc_trips_itineraries.page_1', {'user': node.getOwnerId()}) }}"><i class="la la-angle-left" aria-hidden="true"></i>{{ 'My trips'|t }}</a>
         {% endif %}
 
         <div class="d-flex flex-column gap-2">
