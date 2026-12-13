@@ -44,7 +44,7 @@
         {{ header }}
       </div>
     {% endif %}
-    <p><a class="fw-semibold" href="{{ path('view.tc_trips_itineraries.page_1', {'user': user.id}) }}">{{ 'Your trips'|t }} <i class="la la-arrow-right" aria-hidden="true"></i></a></p>
+    <p><a class="fw-semibold" href="{{ path('view.tc_trips_itineraries.page_1', {'user': user.id}) }}">{{ 'My trips'|t }} <i class="la la-arrow-right" aria-hidden="true"></i></a></p>
     {% if rows %}
       <div class="view-content">
         {{ rows }}

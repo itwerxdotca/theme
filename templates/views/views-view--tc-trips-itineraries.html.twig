@@ -12,8 +12,10 @@
  * them back to /trips afterwards (data-login-destination, js/tclogin.js).
  * The login modal opens as the page loads (data-login-autoopen); the button
  * stays for anyone who closes it.
- * Otherwise the View: its header (the H1 and Plan a trip), a link to the
- * Bucket list, then the trips, or the empty text when there are none.
+ * Otherwise: the H1, "My trips" for the member whose trips these are and
+ * "[name]'s trips" for anyone else (an admin; the name is the contextual
+ * filter's title), then the View's header (a line and Plan a trip), a link
+ * to the Bucket list, then the trips, or the empty text when there are none.
  * Views picks this template by its name (views-view--<view id>).
  */
 #}
@@ -35,6 +37,15 @@
     <p>{{ 'Save towns and places to your bucket list and plan your trips.'|t }}</p>
     <p class="text-center"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="/trips" data-login-autoopen>{{ 'Log in to see your trips'|t }}</button></p>
   {% else %}
+    {# The member whose trips these are: the user in the URL (page_1) or the
+       logged-in member (page_2's default argument). The heading depends on
+       who is viewing, so the output varies per user. #}
+    {{ {'#cache': {'contexts': ['user']}} }}
+    {% if view.args|first == user.id %}
+      <h1 class="tc-page-title">{{ 'My trips'|t }}</h1>
+    {% else %}
+      <h1 class="tc-page-title">{{ "@name's trips"|t({'@name': view.argument.uid.getTitle()}) }}</h1>
+    {% endif %}
     {% if header %}
       <div class="view-header">
         {{ header }}
