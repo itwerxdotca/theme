@@ -1,0 +1,69 @@
+{#
+/**
+ * @file
+ * Theme override for status messages.
+ *
+ * Replaces the Bootstrap base theme's alert component (a full-width bar at
+ * the bottom with a visible heading per type). Here: a small stack centred
+ * at the bottom of the screen, one compact row per message type: icon,
+ * text, close button. "Status message" and the other headings are for
+ * screen readers only.
+ *
+ * - Position, width and colours: .tc-messages in css/style.css.
+ * - Fading and closing: js/messages.js (status messages fade after 10
+ *   seconds; any message closes with its X or a click outside).
+ * - data-drupal-messages lets Drupal and js/messages.js find the messages.
+ *
+ * Available variables:
+ * - message_list: List of messages to be displayed, grouped by type.
+ * - status_headings: List of all status types.
+ * - attributes: HTML attributes for each message type's element.
+ */
+#}
+{%
+  set alert_types = {
+    'status': 'success',
+    'error': 'danger',
+    'warning': 'warning',
+    'info': 'info',
+  }
+%}
+{%
+  set icons = {
+    'status': 'la-check-circle',
+    'error': 'la-exclamation-triangle',
+    'warning': 'la-exclamation-triangle',
+    'info': 'la-info-circle',
+  }
+%}
+<div data-drupal-messages class="tc-messages position-fixed start-50 translate-middle-x d-flex flex-column gap-2">
+{% for type, messages in message_list %}
+  {%
+    set classes = [
+      'alert',
+      'alert-' ~ alert_types[type]|default('info'),
+      'fade',
+      'show',
+      'd-flex',
+      'align-items-center',
+      'gap-2',
+      'small',
+      'py-2',
+      'mb-0',
+      'shadow-sm',
+    ]
+  %}
+  <div{{ attributes|without('role', 'aria-label').addClass(classes).setAttribute('role', type in ['error', 'warning'] ? 'alert' : 'status').setAttribute('aria-label', status_headings[type]) }}>
+    <i class="la {{ icons[type]|default('la-info-circle') }} fs-5 flex-shrink-0" aria-hidden="true"></i>
+    <div class="flex-grow-1">
+      {% if status_headings[type] %}
+        <h2 class="visually-hidden">{{ status_headings[type] }}</h2>
+      {% endif %}
+      {% for message in messages %}
+        <div>{{ message }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn-close{{ type != 'warning' ? ' btn-close-white' }} flex-shrink-0" data-bs-dismiss="alert" aria-label="{{ 'Close'|t }}"></button>
+  </div>
+{% endfor %}
+</div>

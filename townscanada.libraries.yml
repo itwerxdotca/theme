@@ -72,13 +72,25 @@ modal-forms:
     - core/once
     - core/drupal.ajax
 
-# Trips page: drag stops into a new order (templates/views/
-# views-view-unformatted--tc-trips-itineraries.html.twig). Sortable comes
-# with Drupal core and works with touch.
+# Trips page: Up and Down buttons change a trip's order (templates/views/
+# views-view-unformatted--tc-trips-itineraries.html.twig). drupal.announce
+# tells screen readers where an item moved to.
 trip-stops:
   js:
     js/trip-stops.js: {}
   dependencies:
     - core/drupal
     - core/once
-    - core/sortable
+    - core/drupal.announce
+
+# Status messages: status messages fade out after 10 seconds; any message
+# closes with its X or a click outside it (js/messages.js). On every page
+# (townscanada.info.yml), because messages can also be added without a
+# reload.
+messages:
+  js:
+    js/messages.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - townscanada/bootstrap-js

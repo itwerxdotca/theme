@@ -1,14 +1,21 @@
 /**
  * @file
- * Trips page: drag a stop by its handle to change the trip's order.
+ * Trips page: Up and Down buttons change a trip's order.
  *
  * In the trips accordion a trip's towns (.tc-town-groups with
- * data-tc-order-url) are sortable by their handle, each carrying its
- * places, and the places are sortable within their town, with core's
- * Sortable, which works with touch. On drop the town numbers update and
- * the trip's whole order (town by town) is posted to
- * helper_module.trip_order (TripStopsHelper checks the trip is the
- * member's). If saving fails, the page reloads to show the saved order.
+ * data-tc-order-url) each have Up and Down buttons (data-tc-move) and move
+ * with their places; places move within their town. After a move:
+ * - the town numbers update, and so do the arrows: no Up on the first item
+ *   and no Down on the last (Bootstrap's .invisible, so the rows stay lined
+ *   up);
+ * - focus stays on the button that was pressed, or moves to the other one
+ *   when that button is now hidden, and screen readers hear the new
+ *   position (Drupal.announce, with the item's data-tc-name);
+ * - half a second after the last move the trip's whole order (town by town)
+ *   is posted to helper_module.trip_order (TripStopsHelper checks the trip
+ *   is the member's), so several quick taps make one save. A move made
+ *   while a save is on its way is saved right after it. If saving fails,
+ *   the page reloads to show the saved order.
  *
  * Remove on saved places and towns (a.tc-unsave): posts to Flag's AJAX
  * unflag route (data-tc-unsave-url) and fades the row or tile out, with no
@@ -16,8 +23,10 @@
  * If that fails, the link's own address (Flag's no-JavaScript route) is
  * followed instead.
  */
-(function (Drupal, once, Sortable) {
+(function (Drupal, once) {
   'use strict';
+
+  var SAVE_DELAY = 500;
 
   function renumber(groups) {
     groups.querySelectorAll('.tc-town-group__head .tc-stop__num').forEach(function (num, index) {
@@ -25,11 +34,26 @@
     });
   }
 
-  function save(list) {
-    // The trip's order: each town's own stop (if it has one), then its
-    // places, town by town.
+  // An item's own Up or Down button (a town's are in its head, not among
+  // its places).
+  function moveButton(item, direction) {
+    var scope = item.classList.contains('tc-town-group') ? item.querySelector('.tc-town-group__head') : item;
+    return scope.querySelector('[data-tc-move="' + direction + '"]');
+  }
+
+  // No Up on the first item, no Down on the last.
+  function refreshArrows(items) {
+    items.forEach(function (item, index) {
+      moveButton(item, 'up').classList.toggle('invisible', index === 0);
+      moveButton(item, 'down').classList.toggle('invisible', index === items.length - 1);
+    });
+  }
+
+  // The trip's order: each town's own stop (if it has one), then its
+  // places, town by town.
+  function stopOrder(groups) {
     var stops = [];
-    list.querySelectorAll('.tc-town-group').forEach(function (group) {
+    groups.querySelectorAll('.tc-town-group').forEach(function (group) {
       if (group.dataset.tcTownStop) {
         stops.push(parseInt(group.dataset.tcTownStop, 10));
       }
@@ -37,50 +61,70 @@
         stops.push(parseInt(item.dataset.tcStop, 10));
       });
     });
-    list.classList.add('opacity-75');
-    fetch(list.dataset.tcOrderUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stops: stops })
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          throw new Error(response.status);
-        }
-        list.classList.remove('opacity-75');
-      })
-      .catch(function () {
-        window.location.reload();
-      });
+    return stops;
   }
 
   Drupal.behaviors.tcTripStops = {
     attach: function (context) {
       once('tc-trip-stops', '.tc-town-groups[data-tc-order-url]', context).forEach(function (groups) {
-        var options = {
-          animation: 150,
-          ghostClass: 'opacity-50',
-          chosenClass: 'shadow',
-          onEnd: function (event) {
-            if (event.oldIndex === event.newIndex) {
-              return;
-            }
-            renumber(groups);
-            save(groups);
+        var timer = null;
+        var saving = false;
+        var pending = false;
+
+        function save() {
+          if (saving) {
+            pending = true;
+            return;
           }
-        };
-        // Towns, each carrying its places.
-        Sortable.create(groups, Object.assign({}, options, {
-          handle: '.tc-town-group__head .tc-stop__handle',
-          draggable: '.tc-town-group'
-        }));
-        // Places within their town.
-        groups.querySelectorAll('ol.tc-stops').forEach(function (list) {
-          Sortable.create(list, Object.assign({}, options, {
-            handle: '.tc-stop__handle',
-            draggable: '.tc-stop'
+          saving = true;
+          groups.classList.add('opacity-75');
+          fetch(groups.dataset.tcOrderUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stops: stopOrder(groups) })
+          })
+            .then(function (response) {
+              if (!response.ok) {
+                throw new Error(response.status);
+              }
+              saving = false;
+              groups.classList.remove('opacity-75');
+              if (pending) {
+                pending = false;
+                save();
+              }
+            })
+            .catch(function () {
+              window.location.reload();
+            });
+        }
+
+        groups.addEventListener('click', function (event) {
+          var button = event.target.closest('[data-tc-move]');
+          if (!button || !groups.contains(button)) {
+            return;
+          }
+          var item = button.closest('.tc-stop') || button.closest('.tc-town-group');
+          var up = button.dataset.tcMove === 'up';
+          var sibling = up ? item.previousElementSibling : item.nextElementSibling;
+          if (!sibling) {
+            return;
+          }
+          item.parentNode.insertBefore(item, up ? sibling : sibling.nextElementSibling);
+
+          var items = Array.prototype.slice.call(item.parentNode.children);
+          refreshArrows(items);
+          renumber(groups);
+          (button.classList.contains('invisible') ? moveButton(item, up ? 'down' : 'up') : button).focus();
+          Drupal.announce(Drupal.t('@name moved to position @position of @total.', {
+            '@name': item.dataset.tcName || '',
+            '@position': items.indexOf(item) + 1,
+            '@total': items.length
           }));
+
+          window.clearTimeout(timer);
+          timer = window.setTimeout(save, SAVE_DELAY);
         });
       });
     }
@@ -117,4 +161,4 @@
       });
     }
   };
-})(Drupal, once, Sortable);
+})(Drupal, once);

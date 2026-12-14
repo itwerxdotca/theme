@@ -9,6 +9,7 @@ libraries:
   - townscanada/fontawesome
   - townscanada/bootstrap-js
   - townscanada/header-height
+  - townscanada/messages
 libraries-override:
   hierarchical_taxonomy_menu/hierarchical_taxonomy_menu:
     js:
