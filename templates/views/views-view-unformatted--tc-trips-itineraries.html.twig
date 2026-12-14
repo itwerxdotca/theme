@@ -23,6 +23,11 @@
  *   theme's .text-secondary is green); each arrow is about 38 x 30px. A
  *   name longer than its space wraps (text-break) instead of pushing the x
  *   out of the card.
+ * - The x on a town that has places asks first, in the modal at the end
+ *   (#tc-remove-town): the form carries data-tc-confirm with the modal's
+ *   title and text, and js/trip-stops.js opens it. Remove sends the form.
+ *   A town with no places, and a place, are removed straight away; so is
+ *   any town when JavaScript is off.
  * - "Add from your bucket list": your saved towns and places not on this
  *   trip yet, each with Add (helper_module.trip_add_town / trip_add).
  * One trip open at a time (data-bs-parent). Every .entity on a field that
@@ -128,7 +133,7 @@
                       {% endif %}
                     </span>
                     {% if town %}
-                      <form method="post" action="{{ path('helper_module.trip_remove_town', {'node': trip.id, 'taxonomy_term': town.id}) }}">
+                      <form method="post" action="{{ path('helper_module.trip_remove_town', {'node': trip.id, 'taxonomy_term': town.id}) }}"{% if count > 0 %} data-tc-confirm data-tc-confirm-title="{{ 'Remove @town?'|t({'@town': town.label}) }}" data-tc-confirm-text="{{ count == 1 ? 'Its place comes off this trip too and goes back on your bucket list.'|t : 'Its @count places come off this trip too and go back on your bucket list.'|t({'@count': count}) }}"{% endif %}>
                         <button type="submit" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 p-2" aria-label="{{ 'Remove @town and its places from this trip'|t({'@town': town.label}) }}"><i class="la la-times" aria-hidden="true"></i></button>
                       </form>
                     {% endif %}
@@ -198,4 +203,24 @@
       </div>
     </div>
   {% endfor %}
+</div>
+
+{# Confirm before removing a town that has places (js/trip-stops.js fills
+   in the title and text from the town's form). #}
+<div class="modal fade" id="tc-remove-town" tabindex="-1" aria-labelledby="tc-remove-town-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="tc-remove-town-title"></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|t }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" data-tc-confirm-body></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ 'Cancel'|t }}</button>
+        <button type="button" class="btn btn-primary" data-tc-confirm-ok>{{ 'Remove'|t }}</button>
+      </div>
+    </div>
+  </div>
 </div>

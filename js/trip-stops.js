@@ -17,6 +17,11 @@
  *   while a save is on its way is saved right after it. If saving fails,
  *   the page reloads to show the saved order.
  *
+ * Confirm on a town's x when it has places (form[data-tc-confirm]): opens
+ * the modal #tc-remove-town with the title and text the form carries.
+ * Remove sends the form; Cancel, the modal's X or Esc close it and put
+ * focus back on the town's x. Without the modal the form is sent as usual.
+ *
  * Remove on saved places and towns (a.tc-unsave): posts to Flag's AJAX
  * unflag route (data-tc-unsave-url) and fades the row or tile out, with no
  * reload.
@@ -27,6 +32,9 @@
   'use strict';
 
   var SAVE_DELAY = 500;
+
+  // The town form waiting for the confirm modal's answer.
+  var confirmForm = null;
 
   function renumber(groups) {
     groups.querySelectorAll('.tc-town-group__head .tc-stop__num').forEach(function (num, index) {
@@ -125,6 +133,46 @@
 
           window.clearTimeout(timer);
           timer = window.setTimeout(save, SAVE_DELAY);
+        });
+      });
+    }
+  };
+
+  Drupal.behaviors.tcConfirmRemove = {
+    attach: function (context) {
+      var modalElement = document.getElementById('tc-remove-town');
+      if (!modalElement || !window.bootstrap) {
+        return;
+      }
+      var modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+
+      once('tc-confirm-modal', modalElement).forEach(function () {
+        modalElement.querySelector('[data-tc-confirm-ok]').addEventListener('click', function () {
+          var form = confirmForm;
+          confirmForm = null;
+          if (form) {
+            // form.submit() skips the submit listener below.
+            form.submit();
+          }
+        });
+        modalElement.addEventListener('hidden.bs.modal', function () {
+          if (confirmForm) {
+            var button = confirmForm.querySelector('button[type="submit"]');
+            confirmForm = null;
+            if (button) {
+              button.focus();
+            }
+          }
+        });
+      });
+
+      once('tc-confirm', 'form[data-tc-confirm]', context).forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          confirmForm = form;
+          modalElement.querySelector('.modal-title').textContent = form.dataset.tcConfirmTitle || '';
+          modalElement.querySelector('[data-tc-confirm-body]').textContent = form.dataset.tcConfirmText || '';
+          modal.show();
         });
       });
     }
