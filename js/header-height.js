@@ -2,7 +2,9 @@
  * @file
  * Keeps --header-h in sync with the fixed header's real rendered height,
  * and moves the listing category menu's panels out of its scrolling row
- * (see the second behavior below).
+ * (see the second behavior below). Also site-wide: the "near me" button on
+ * the front page, the focus outline shown only after keyboard use, and
+ * pull down to refresh in the installed app (the last two behaviors below).
  *
  * The header's height isn't constant — the logo and icon sizes change at
  * breakpoints (see .navbar-brand img and .site-header i.la rules in
@@ -144,6 +146,152 @@
             say(Drupal.t('We couldn\'t get your location. You can still search for a town above.'));
           }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000});
         });
+      });
+    }
+  };
+
+  /**
+   * Focus outline only after keyboard use (style.css, "Focus
+   * accessibility"). Safari doesn't give a button or link focus when it is
+   * clicked, so when a script moves focus a moment later (Bootstrap putting
+   * focus back on the search button after its window closes, the trip
+   * arrows) Safari treats it as keyboard focus and shows the outline. A
+   * click or tap adds .tc-pointer to <html>, which hides the outline on
+   * links and buttons; any key press other than a Ctrl, Alt or Cmd shortcut
+   * removes it, so keyboard users always see where they are.
+   */
+  Drupal.behaviors.focusSource = {
+    attach: function () {
+      once('focus-source', 'html').forEach(function (root) {
+        document.addEventListener('pointerdown', function () {
+          root.classList.add('tc-pointer');
+        }, true);
+        document.addEventListener('keydown', function (event) {
+          if (!event.ctrlKey && !event.altKey && !event.metaKey) {
+            root.classList.remove('tc-pointer');
+          }
+        }, true);
+      });
+    }
+  };
+
+  /**
+   * Pull down to refresh, in the installed app only. A site opened from the
+   * home screen has no browser around it, so the phone gives it no refresh
+   * gesture; in Safari or Chrome the browser's own one is left alone.
+   *
+   * At the top of the page, a one-finger pull brings a small white circle
+   * with Bootstrap's spinner (theme red) down from under the fixed header,
+   * turning as it comes. Let go past 70px and the page reloads; sooner, and
+   * it slides back. Nothing happens while a modal or side menu is open, or
+   * when the pull starts inside something that scrolls on its own.
+   * Bootstrap classes only: its place under the header (--header-h), its
+   * layer (490: under the header's 500, over the side menus' 480) and the
+   * pull itself are set here as the finger moves.
+   */
+  Drupal.behaviors.pullToRefresh = {
+    attach: function () {
+      var installed = window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+      if (!installed) {
+        return;
+      }
+      once('pull-to-refresh', 'body').forEach(function (body) {
+        var THRESHOLD = 70;
+        var MAX = 110;
+        var HIDDEN = -48;
+        var startY = null;
+        var pull = 0;
+        var refreshing = false;
+
+        var circle = document.createElement('div');
+        circle.className = 'position-fixed start-50 bg-white rounded-circle shadow-sm d-flex align-items-center justify-content-center';
+        circle.setAttribute('aria-hidden', 'true');
+        circle.style.cssText = 'top: var(--header-h, 6rem); width: 2.5rem; height: 2.5rem; z-index: 490; opacity: 0; pointer-events: none;';
+        var spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm text-primary';
+        circle.appendChild(spinner);
+        body.appendChild(circle);
+
+        function place(animate) {
+          circle.style.transition = animate ? 'transform 0.2s, opacity 0.2s' : 'none';
+          circle.style.opacity = String(Math.min(1, pull / THRESHOLD));
+          circle.style.transform = 'translate(-50%, ' + (HIDDEN + pull) + 'px)';
+          if (!refreshing) {
+            spinner.style.animation = 'none';
+            spinner.style.transform = 'rotate(' + Math.round(pull * 4) + 'deg)';
+          }
+        }
+
+        function slideBack() {
+          startY = null;
+          pull = 0;
+          place(true);
+        }
+
+        // Something between the touch and the page that scrolls on its own
+        // (a map, a scrolling list): the pull belongs to it.
+        function scrollsItself(element) {
+          for (; element && element !== body; element = element.parentElement) {
+            var overflow = window.getComputedStyle(element).overflowY;
+            if ((overflow === 'auto' || overflow === 'scroll') && element.scrollHeight > element.clientHeight) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function blocked(target) {
+          return body.classList.contains('modal-open')
+            || document.querySelector('.offcanvas.show, .offcanvas.showing')
+            || scrollsItself(target);
+        }
+
+        place(false);
+
+        document.addEventListener('touchstart', function (event) {
+          startY = null;
+          if (refreshing || event.touches.length !== 1 || window.scrollY > 0 || blocked(event.target)) {
+            return;
+          }
+          startY = event.touches[0].clientY;
+          pull = 0;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (event) {
+          if (startY === null) {
+            return;
+          }
+          if (event.touches.length !== 1 || window.scrollY > 0) {
+            slideBack();
+            return;
+          }
+          pull = Math.max(0, Math.min(MAX, (event.touches[0].clientY - startY) * 0.5));
+          place(false);
+        }, { passive: true });
+
+        document.addEventListener('touchend', function () {
+          if (startY === null) {
+            return;
+          }
+          startY = null;
+          if (pull < THRESHOLD) {
+            slideBack();
+            return;
+          }
+          refreshing = true;
+          pull = THRESHOLD;
+          place(true);
+          spinner.style.transform = '';
+          spinner.style.animation = '';
+          window.location.reload();
+        }, { passive: true });
+
+        document.addEventListener('touchcancel', function () {
+          if (startY !== null) {
+            slideBack();
+          }
+        }, { passive: true });
       });
     }
   };

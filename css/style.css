@@ -390,6 +390,42 @@ tr.region-title td {
   color: #000;
 }
 
+/* --- Status messages ---
+   templates/misc/status-messages.html.twig: a small stack centred at the
+   bottom of the screen (Bootstrap's position classes), one compact alert
+   per message type. Bootstrap has no class for a capped width, a bottom
+   offset or a layer over the page, so they are set here; z-index 1090 is
+   Bootstrap's toast layer, above the fixed header and tab bar (500).
+   Colours: solid theme colours, set on this wrapper only so Bootstrap's
+   alert classes elsewhere keep theirs (.alert-* read these variables,
+   bootstrap.css lines 4911-4937). Status green, error red, info indigo
+   with white text (5.6, 5.8 and 15.9 to 1); warning yellow with dark
+   text (8.3 to 1). Fading and closing: js/messages.js. */
+.tc-messages {
+  bottom: 1rem;
+  width: min(28rem, calc(100% - 1rem));
+  z-index: 1090;
+  --bs-success-text-emphasis: #fff;
+  --bs-success-bg-subtle: var(--bs-secondary);
+  --bs-success-border-subtle: var(--bs-secondary);
+  --bs-danger-text-emphasis: #fff;
+  --bs-danger-bg-subtle: var(--bs-primary);
+  --bs-danger-border-subtle: var(--bs-primary);
+  --bs-warning-text-emphasis: var(--tc-ink-dark);
+  --bs-warning-bg-subtle: var(--bs-accent);
+  --bs-warning-border-subtle: var(--bs-accent);
+  --bs-info-text-emphasis: #fff;
+  --bs-info-bg-subtle: var(--bs-heritage-indigo);
+  --bs-info-border-subtle: var(--bs-heritage-indigo);
+}
+
+/* Phones: above the tab bar (same test as css/components/app-tabbar.css). */
+@media (max-width: 767.98px) {
+  body:has(.app-tabbar) .tc-messages {
+    bottom: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+}
+
 .color-primary {
   --bs-alert-color: #084298;
   --bs-alert-bg: #084298;
@@ -2489,8 +2525,6 @@ footer[role="contentinfo"] a:not(.btn):focus {
    cannot give is here:
    - the open trip in light grey with indigo text, as in the Trips page
      design (the site's other accordions open green);
-   - the drag handle: no text selection or page scroll while dragging on a
-     phone;
    - the stop number and stripe in the province colour (.province-<code>
      sets --province and --province-ink). */
 .tc-trips .accordion-button,
@@ -2503,11 +2537,6 @@ footer[role="contentinfo"] a:not(.btn):focus {
   background-color: #fff;
 }
 
-.tc-stop__handle {
-  cursor: grab;
-  touch-action: none;
-}
-
 .tc-stop__num {
   width: 1.75rem;
   height: 1.75rem;
@@ -2518,6 +2547,17 @@ footer[role="contentinfo"] a:not(.btn):focus {
 .tc-stop__strip {
   width: 6px;
   background: var(--province, #adb5bd);
+}
+
+/* Town names on phones narrower than 375px: 18px instead of fs-5's 20px,
+   so a one-word name of up to about 13 letters ("Charlottetown") stays
+   whole next to the arrows and the x. Names still wrap at spaces and
+   hyphens. Bootstrap's font-size classes don't change by screen width and
+   its smallest breakpoint is 576px; !important because .fs-5 uses it. */
+@media (max-width: 374.98px) {
+  .tc-town-group__head .h2 {
+    font-size: 1.125rem !important;
+  }
 }
 
 /* Trip dates (Smart Date "date only" widget on the trip form): Start and End

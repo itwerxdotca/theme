@@ -9,13 +9,25 @@
  * - "View trip" (the trip page) and "Edit" (its edit form).
  * - Its stops grouped by town, in trip order: a town is a stop of its own
  *   (field_town) or the town of a place stop (the place's
- *   field_canadian_towns). Each town is a card: drag handle, number and
- *   stripe in the province colour (.province-<code>), name, province and
- *   place count, and Remove (removes the town and its places). Its places
- *   are listed under it, each with a drag handle and Remove. Places with no
- *   town are grouped under "Other places".
- * - Dragging a town moves it with its places; places move within their
- *   town (js/trip-stops.js, saved through helper_module.trip_order).
+ *   field_canadian_towns). Each town is a card: Up and Down arrows
+ *   (stacked), number and stripe in the province colour
+ *   (.province-<code>), name, province and place count, and an x to remove
+ *   it (the town and its places). Its places are listed under it, each
+ *   with the arrows and an x. Places with no town are grouped under "Other
+ *   places".
+ * - The arrows move a town with its places, or a place within its town
+ *   (js/trip-stops.js, saved through helper_module.trip_order). The first
+ *   item has no Up and the last no Down (Bootstrap's .invisible keeps the
+ *   rows lined up); data-tc-name is the name screen readers hear after a
+ *   move. Arrows and x are grey link buttons (text-body-secondary: the
+ *   theme's .text-secondary is green); each arrow is about 38 x 30px. A
+ *   name longer than its space wraps (text-break) instead of pushing the x
+ *   out of the card.
+ * - The x on a town that has places asks first, in the modal at the end
+ *   (#tc-remove-town): the form carries data-tc-confirm with the modal's
+ *   title and text, and js/trip-stops.js opens it. Remove sends the form.
+ *   A town with no places, and a place, are removed straight away; so is
+ *   any town when JavaScript is off.
  * - "Add from your bucket list": your saved towns and places not on this
  *   trip yet, each with Add (helper_module.trip_add_town / trip_add).
  * One trip open at a time (data-bs-parent). Every .entity on a field that
@@ -96,19 +108,23 @@
               <li>{{ 'Add them to this trip.'|t }}</li>
             </ol>
           {% else %}
-            <p class="small text-secondary mb-1">{{ 'Drag a town or a place to change the order.'|t }}</p>
+            <p class="small text-secondary mb-1">{{ 'Use the arrows to change the order.'|t }}</p>
             <div class="tc-town-groups" data-tc-order-url="{{ path('helper_module.trip_order', {'node': trip.id}) }}">
               {% for key in order %}
                 {% set group = groups[key] %}
                 {% set town = group.town %}
                 {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
                 {% set count = group.places|length %}
-                <div class="tc-town-group border rounded overflow-hidden mt-2 bg-white{{ code ? ' province-' ~ code }}"{% if group.town_stop %} data-tc-town-stop="{{ group.town_stop.id }}"{% endif %}>
+                {% set name = town ? town.label : 'Other places'|t %}
+                <div class="tc-town-group border rounded overflow-hidden mt-2 bg-white{{ code ? ' province-' ~ code }}" data-tc-name="{{ name }}"{% if group.town_stop %} data-tc-town-stop="{{ group.town_stop.id }}"{% endif %}>
                   <div class="tc-town-group__head d-flex align-items-center gap-2 py-2 pe-2 bg-light">
                     <span class="tc-stop__strip align-self-stretch rounded flex-shrink-0" aria-hidden="true"></span>
-                    <span class="tc-stop__handle d-flex align-items-center justify-content-center flex-shrink-0 text-secondary px-2 py-2" role="img" aria-label="{{ 'Drag town to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
+                    <span class="d-flex flex-column flex-shrink-0">
+                      <button type="button" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 px-2 py-1{{ loop.first ? ' invisible' }}" data-tc-move="up" aria-label="{{ 'Move @name up'|t({'@name': name}) }}"><i class="la la-angle-up" aria-hidden="true"></i></button>
+                      <button type="button" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 px-2 py-1{{ loop.last ? ' invisible' }}" data-tc-move="down" aria-label="{{ 'Move @name down'|t({'@name': name}) }}"><i class="la la-angle-down" aria-hidden="true"></i></button>
+                    </span>
                     <span class="tc-stop__num rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 small fw-bold">{{ loop.index }}</span>
-                    <span class="d-flex flex-column flex-grow-1">
+                    <span class="d-flex flex-column flex-grow-1 text-break">
                       {% if town %}
                         <a class="h2 fs-5 mb-0 text-body text-decoration-none" href="{{ path('entity.taxonomy_term.canonical', {'taxonomy_term': town.id}) }}">{{ town.label }}</a>
                         <span class="small text-secondary">{{ (provinces[code] ?? '') ~ (provinces[code] is defined ? ' · ' : '') }}{{ count == 0 ? 'No places yet'|t : (count == 1 ? '1 place'|t : '@n places'|t({'@n': count})) }}</span>
@@ -117,20 +133,23 @@
                       {% endif %}
                     </span>
                     {% if town %}
-                      <form method="post" action="{{ path('helper_module.trip_remove_town', {'node': trip.id, 'taxonomy_term': town.id}) }}">
-                        <button type="submit" class="btn btn-primary btn-sm" aria-label="{{ 'Remove @town and its places from this trip'|t({'@town': town.label}) }}">{{ 'Remove'|t }}</button>
+                      <form method="post" action="{{ path('helper_module.trip_remove_town', {'node': trip.id, 'taxonomy_term': town.id}) }}"{% if count > 0 %} data-tc-confirm data-tc-confirm-title="{{ 'Remove @town?'|t({'@town': town.label}) }}" data-tc-confirm-text="{{ count == 1 ? 'Its place comes off this trip too and goes back on your bucket list.'|t : 'Its @count places come off this trip too and go back on your bucket list.'|t({'@count': count}) }}"{% endif %}>
+                        <button type="submit" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 p-2" aria-label="{{ 'Remove @town and its places from this trip'|t({'@town': town.label}) }}"><i class="la la-times" aria-hidden="true"></i></button>
                       </form>
                     {% endif %}
                   </div>
                   <ol class="tc-stops list-unstyled mb-0 ps-1 pe-2">
                     {% for entry in group.places %}
-                      <li class="tc-stop d-flex align-items-center gap-2 py-2 border-top bg-white" data-tc-stop="{{ entry.stop.id }}">
-                        <span class="tc-stop__handle d-flex align-items-center justify-content-center flex-shrink-0 text-secondary px-2 py-2" role="img" aria-label="{{ 'Drag to reorder'|t }}"><i class="la la-grip-vertical" aria-hidden="true"></i></span>
-                        <span class="d-flex flex-column flex-grow-1">
+                      <li class="tc-stop d-flex align-items-center gap-2 py-1 border-top bg-white" data-tc-stop="{{ entry.stop.id }}" data-tc-name="{{ entry.place.label }}">
+                        <span class="d-flex flex-column flex-shrink-0">
+                          <button type="button" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 px-2 py-1{{ loop.first ? ' invisible' }}" data-tc-move="up" aria-label="{{ 'Move @name up'|t({'@name': entry.place.label}) }}"><i class="la la-angle-up" aria-hidden="true"></i></button>
+                          <button type="button" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 px-2 py-1{{ loop.last ? ' invisible' }}" data-tc-move="down" aria-label="{{ 'Move @name down'|t({'@name': entry.place.label}) }}"><i class="la la-angle-down" aria-hidden="true"></i></button>
+                        </span>
+                        <span class="d-flex flex-column flex-grow-1 text-break">
                           <a class="fw-semibold text-body text-decoration-none" href="{{ path('entity.node.canonical', {'node': entry.place.id}) }}">{{ entry.place.label }}</a>
                         </span>
                         <form method="post" action="{{ path('helper_module.trip_remove', {'node': trip.id, 'stop': entry.stop.id}) }}">
-                          <button type="submit" class="btn btn-primary btn-sm">{{ 'Remove'|t }}</button>
+                          <button type="submit" class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 p-2" aria-label="{{ 'Remove @place from this trip'|t({'@place': entry.place.label}) }}"><i class="la la-times" aria-hidden="true"></i></button>
                         </form>
                       </li>
                     {% endfor %}
@@ -184,4 +203,24 @@
       </div>
     </div>
   {% endfor %}
+</div>
+
+{# Confirm before removing a town that has places (js/trip-stops.js fills
+   in the title and text from the town's form). #}
+<div class="modal fade" id="tc-remove-town" tabindex="-1" aria-labelledby="tc-remove-town-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="tc-remove-town-title"></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|t }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" data-tc-confirm-body></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ 'Cancel'|t }}</button>
+        <button type="button" class="btn btn-primary" data-tc-confirm-ok>{{ 'Remove'|t }}</button>
+      </div>
+    </div>
+  </div>
 </div>
