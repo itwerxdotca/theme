@@ -394,11 +394,19 @@ function townscanada_preprocess_views_view_unformatted(array &$variables): void 
  * Implements hook_preprocess_HOOK() for menu--mobile-tabs.html.twig.
  *
  * Tells the tab bar when it is on the front page, so the Home tab (a link
- * to <front>) is marked current there.
+ * to <front>) is marked current there, and when it is on a trips page
+ * (/trips, /user/{name}/trips) or a trip's own page, so the Trips tab (a
+ * link to /trips) is marked current there.
  */
 function townscanada_preprocess_menu__mobile_tabs(array &$variables): void {
   $variables['is_front'] = \Drupal::service('path.matcher')->isFrontPage();
   $variables['#cache']['contexts'][] = 'url.path.is_front';
+
+  $route_match = \Drupal::routeMatch();
+  $node = $route_match->getRouteName() === 'entity.node.canonical' ? $route_match->getParameter('node') : NULL;
+  $variables['is_trips'] = str_starts_with((string) $route_match->getRouteName(), 'view.tc_trips_itineraries.')
+    || ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'itinerary');
+  $variables['#cache']['contexts'][] = 'route';
 }
 
 /**

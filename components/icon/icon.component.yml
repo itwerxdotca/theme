@@ -25,6 +25,7 @@ props:
         - close
         - cart
         - sign-out
+        - route
         - dot
     size:
       type: integer

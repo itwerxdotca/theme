@@ -9,16 +9,26 @@
  * gets a plain dot, so a new tab can be added from the menu admin without
  * touching this file.
  *
+ * Trips (a link to /trips, which sends a member to their own trips page):
+ * the route icon; for visitors the tab opens the login modal in place
+ * (#loginModal in page.html.twig, js/tclogin.js) and brings them back to
+ * /trips after logging in. It is the current tab on the member's trips
+ * pages and on a trip's own page (is_trips, townscanada.theme), since those
+ * aren't the link's own address. The tab bar differs for visitors and
+ * members, so it is cached by that (user.roles:anonymous).
+ *
  * Available variables:
  * - items: Top-level menu links (title, url, in_active_trail).
  * - is_front: TRUE on the front page (townscanada_preprocess_menu__mobile_tabs).
+ * - is_trips: TRUE on a trips page or a trip's page (same preprocess).
  */
 #}
 {{ attach_library('townscanada/app-tabbar') }}
+{{ {'#cache': {'contexts': ['user.roles:anonymous']}} }}
 {% set icons = {
   'home': 'home',
   'map': 'map',
-  'trips': 'bookmark',
+  'trips': 'route',
   'check-ins': 'check-circle',
   'discover': 'compass',
 } %}
@@ -28,11 +38,12 @@
       {% for item in items|slice(0, 5) %}
         {% set key = item.title|striptags|trim|lower %}
         {% set front_link = item.url.isRouted() and item.url.routeName == '<front>' %}
-        {% set current = item.in_active_trail or (is_front and front_link) %}
+        {% set trips = key == 'trips' %}
+        {% set current = item.in_active_trail or (is_front and front_link) or (trips and is_trips) %}
         <li class="app-tabbar__item">
           <a href="{{ item.url.toString() }}"
              class="app-tabbar__link{{ current ? ' is-active' }}"
-             aria-current="{{ current ? 'page' : 'false' }}">
+             aria-current="{{ current ? 'page' : 'false' }}"{% if trips and not logged_in %} data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ item.url.toString() }}"{% endif %}>
             {{ include('townscanada:icon', {name: icons[key] ?? 'dot'}, false) }}
             <span class="app-tabbar__label">{{ item.title }}</span>
           </a>
