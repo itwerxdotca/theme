@@ -17,6 +17,8 @@
  * filter's title), then the View's header (a line and Plan a trip), a link
  * to the Bucket list, then the trips, or the empty text when there are none.
  * Views picks this template by its name (views-view--<view id>).
+ * pb-5 leaves room before the footer, as on the trip page
+ * (node--itinerary--full); the page itself adds none.
  */
 #}
 {%
@@ -26,6 +28,7 @@
     'view-id-' ~ id,
     'view-display-id-' ~ display_id,
     dom_id ? 'js-view-dom-id-' ~ dom_id,
+    'pb-5',
   ]
 %}
 <div{{ attributes.addClass(classes) }}>

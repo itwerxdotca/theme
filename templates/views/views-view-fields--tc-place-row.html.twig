@@ -10,23 +10,6 @@
  * - Badge: a field with "badge" in its machine name, e.g. a verified label.
  * - Detail line: every other field, joined with " · ".
  * Fields marked "Exclude from display" are left out.
- *
- * On the Trips page's saved places (the "tc_trips" View) the row also gets
- * an "Add to trip" dropdown (Bootstrap) listing your trips (from the
- * tc_trips_itineraries View). A trip that already has the place is shown
- * ticked and can't be picked, and "On <trip>" shows under the place.
- * Picking a trip posts to helper_module.trip_add (TripStopsHelper adds the
- * stop, never twice, and returns to this page). "New trip" opens the
- * new trip form. No trips yet: just a "Create a trip" button.
- *
- * On the Trips page (saved places in "tc_trips", saved towns in
- * "tc_trips_towns") each row also gets a red "Remove" button that takes it
- * off the bucket list: a link to Flag's own no-JavaScript unflag route
- * (flag.action_link_unflag_nojs, flags bucket_list / bucket_list_town;
- * Drupal adds the token), shown as a button rather than the bucket icon,
- * coming back to this page. With JavaScript (js/trip-stops.js) it posts to
- * Flag's AJAX route (flag.action_link_unflag) and the row fades out instead. Removing a place keeps it
- * on any trip it is already a stop of.
  */
 #}
 {% set title = '' %}
@@ -53,82 +36,10 @@
   {% set meta = meta|slice(1) %}
 {% endif %}
 
-{% set remove_button = '' %}
-{% set unsave_flag = {'tc_trips': 'bucket_list', 'tc_trips_towns': 'bucket_list_town'}[view.id] ?? '' %}
-{% if unsave_flag %}
-  {% set remove_button %}
-    {# The link comes back to the page it is on. With JavaScript,
-       js/trip-stops.js posts to Flag's AJAX route instead and removes the
-       row without a reload. #}
-    {{ {'#cache': {'contexts': ['url.path']}} }}
-    {{ attach_library('townscanada/trip-stops') }}
-    <a class="btn btn-primary btn-sm tc-unsave" rel="nofollow" data-tc-unsave-url="{{ path('flag.action_link_unflag', {'flag': unsave_flag, 'entity_id': row._entity.id, 'view_mode': 'default'}) }}" href="{{ path('flag.action_link_unflag_nojs', {'flag': unsave_flag, 'entity_id': row._entity.id, 'view_mode': 'default'}, {'query': {'destination': path('<current>')}}) }}" aria-label="{{ 'Remove @name from your bucket list'|t({'@name': title}) }}"><i class="la la-times" aria-hidden="true"></i> {{ 'Remove'|t }}</a>
-  {% endset %}
-{% endif %}
-
-{% set add_to_trip = '' %}
-{% if view.id == 'tc_trips' %}
-{% set place_id = row._entity.id %}
-{% set trips = drupal_view_result('tc_trips_itineraries', 'block_1') %}
-{# Passed as a render array so the component prints it as HTML, not text. #}
-{% set add_to_trip %}
-  {# The trip list differs per member and changes when trips are saved. #}
-  {{ {'#cache': {'contexts': ['user', 'url.path'], 'tags': ['node_list']}} }}
-  {% set on_trips = [] %}
-  {% set open_trips = [] %}
-  {% for trip in trips %}
-    {% set has_place = false %}
-    {% for item in trip._entity.field_stops %}
-      {% if item.entity and item.entity.field_place.target_id == place_id %}
-        {% set has_place = true %}
-      {% endif %}
-    {% endfor %}
-    {% if has_place %}
-      {% set on_trips = on_trips|merge([trip._entity]) %}
-    {% else %}
-      {% set open_trips = open_trips|merge([trip._entity]) %}
-    {% endif %}
-  {% endfor %}
-  <div class="d-flex flex-column align-items-start gap-1 mt-1">
-    {% if on_trips %}
-      <span class="small text-secondary"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}</span>
-    {% endif %}
-    <div class="d-flex flex-wrap align-items-center gap-2">
-    {% if trips is empty %}
-      <a class="btn btn-secondary btn-sm" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'Create a trip'|t }}</a>
-    {% else %}
-      <div class="dropdown">
-        <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="la la-plus" aria-hidden="true"></i> {{ 'Add to trip'|t }}</button>
-        <ul class="dropdown-menu">
-          {% for trip in on_trips %}
-            <li><span class="dropdown-item disabled" aria-disabled="true"><i class="la la-check" aria-hidden="true"></i> {{ trip.label }}</span></li>
-          {% endfor %}
-          {% for trip in open_trips %}
-            <li>
-              <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': place_id}, {'query': {'destination': path('<current>')}}) }}">
-                <button type="submit" class="dropdown-item">{{ trip.label }}</button>
-              </form>
-            </li>
-          {% endfor %}
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'New trip'|t }}</a></li>
-        </ul>
-      </div>
-    {% endif %}
-    {{ remove_button }}
-    </div>
-  </div>
-{% endset %}
-{% endif %}
-
-{% if view.id == 'tc_trips_towns' and remove_button %}
-  {% set add_to_trip %}<div class="d-flex flex-column align-items-start gap-1 mt-1"><div class="d-flex flex-wrap align-items-center gap-2">{{ remove_button }}</div></div>{% endset %}
-{% endif %}
-
 {{ include('townscanada:place-row', {
   title: title,
   url: url,
   meta: meta|join(' · '),
   badge: badge,
-  details: add_to_trip ? {'#type': 'inline_template', '#template': '{{ control }}', '#context': {'control': add_to_trip}} : '',
+  details: '',
 }, false) }}

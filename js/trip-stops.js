@@ -22,11 +22,13 @@
  * Remove sends the form; Cancel, the modal's X or Esc close it and put
  * focus back on the town's x. Without the modal the form is sent as usual.
  *
- * Remove on saved places and towns (a.tc-unsave): posts to Flag's AJAX
- * unflag route (data-tc-unsave-url) and fades the row or tile out, with no
- * reload.
- * If that fails, the link's own address (Flag's no-JavaScript route) is
- * followed instead.
+ * Remove on the bucket list (a.tc-unsave, views-view--tc-trips.html.twig):
+ * posts to Flag's AJAX unflag route (data-tc-unsave-url) and fades out the
+ * nearest [data-tc-unsave-row] (a place's row, or a saved town's card with
+ * no places), with no reload. A card marked [data-tc-unsave-empty] goes too
+ * once its last row has. A link with no data-tc-unsave-url, or with no
+ * marked row around it, is followed as usual. If the post fails, the link's
+ * own address (Flag's no-JavaScript route) is followed instead.
  */
 (function (Drupal, once) {
   'use strict';
@@ -182,10 +184,11 @@
     attach: function (context) {
       once('tc-unsave', 'a.tc-unsave[data-tc-unsave-url]', context).forEach(function (link) {
         link.addEventListener('click', function (event) {
-          var row = link.closest('.tc-town-tile-wrap') || link.closest('.tc-place-row');
+          var row = link.closest('[data-tc-unsave-row]');
           if (!row) {
             return;
           }
+          var card = row.parentElement ? row.parentElement.closest('[data-tc-unsave-empty]') : null;
           event.preventDefault();
           link.classList.add('disabled');
           link.setAttribute('aria-disabled', 'true');
@@ -200,7 +203,12 @@
               }
               row.style.transition = 'opacity 0.2s';
               row.style.opacity = '0';
-              window.setTimeout(function () { row.remove(); }, 200);
+              window.setTimeout(function () {
+                row.remove();
+                if (card && !card.querySelector('[data-tc-unsave-row]')) {
+                  card.remove();
+                }
+              }, 200);
             })
             .catch(function () {
               window.location.href = link.href;
