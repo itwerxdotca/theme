@@ -8,14 +8,6 @@
  * - Province colour: a field with "province" in its machine name that
  *   outputs the two-letter code (e.g. field_province_code, as plain text).
  * - Detail line: every other field, joined with " · ".
- *
- * On the Trips page's saved towns (the "tc_trips_towns" View) the tile gets
- * the same controls as saved places, under it (the tile itself is a link):
- * "On <trip>" when a trip already has the town, an "Add to trip" dropdown
- * of your trips (helper_module.trip_add_town; trips that have it are ticked)
- * and Remove, which takes the town off the bucket list (Flag's own unflag
- * routes; with JavaScript, js/trip-stops.js removes the tile with no
- * reload).
  */
 #}
 {% set title = '' %}
@@ -37,65 +29,7 @@
   {% endif %}
 {% endfor %}
 
-{% if title is not empty and view.id == 'tc_trips_towns' %}
-  {# The trip list differs per member and changes when trips are saved. #}
-  {{ {'#cache': {'contexts': ['user', 'url.path'], 'tags': ['node_list']}} }}
-  {{ attach_library('townscanada/trip-stops') }}
-  {% set town_id = row._entity.id %}
-  {% set trips = drupal_view_result('tc_trips_itineraries', 'block_1') %}
-  {% set on_trips = [] %}
-  {% set open_trips = [] %}
-  {% for trip in trips %}
-    {% set has_town = false %}
-    {% for item in trip._entity.field_stops %}
-      {% set stop = item.entity %}
-      {% set stop_place = stop and stop.hasField('field_place') and not stop.field_place.isEmpty() ? stop.field_place.entity : null %}
-      {% if stop and ((stop.hasField('field_town') and not stop.field_town.isEmpty() and stop.field_town.target_id == town_id) or (stop_place and stop_place.hasField('field_canadian_towns') and not stop_place.field_canadian_towns.isEmpty() and stop_place.field_canadian_towns.target_id == town_id)) %}
-        {% set has_town = true %}
-      {% endif %}
-    {% endfor %}
-    {% if has_town %}
-      {% set on_trips = on_trips|merge([trip._entity]) %}
-    {% else %}
-      {% set open_trips = open_trips|merge([trip._entity]) %}
-    {% endif %}
-  {% endfor %}
-  <div class="tc-town-tile-wrap d-flex flex-column gap-2">
-    {{ include('townscanada:town-tile', {
-      title: title,
-      url: url,
-      meta: meta|join(' · '),
-      province_code: code,
-    }, false) }}
-    {% if on_trips %}
-      <span class="small text-secondary"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}</span>
-    {% endif %}
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      {% if trips is empty %}
-        <a class="btn btn-secondary btn-sm" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'Create a trip'|t }}</a>
-      {% else %}
-        <div class="dropdown">
-          <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="la la-plus" aria-hidden="true"></i> {{ 'Add to trip'|t }}</button>
-          <ul class="dropdown-menu">
-            {% for trip in on_trips %}
-              <li><span class="dropdown-item disabled" aria-disabled="true"><i class="la la-check" aria-hidden="true"></i> {{ trip.label }}</span></li>
-            {% endfor %}
-            {% for trip in open_trips %}
-              <li>
-                <form method="post" action="{{ path('helper_module.trip_add_town', {'node': trip.id, 'taxonomy_term': town_id}, {'query': {'destination': path('<current>')}}) }}">
-                  <button type="submit" class="dropdown-item">{{ trip.label }}</button>
-                </form>
-              </li>
-            {% endfor %}
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'New trip'|t }}</a></li>
-          </ul>
-        </div>
-      {% endif %}
-      <a class="btn btn-primary btn-sm tc-unsave" rel="nofollow" data-tc-unsave-url="{{ path('flag.action_link_unflag', {'flag': 'bucket_list_town', 'entity_id': town_id, 'view_mode': 'default'}) }}" href="{{ path('flag.action_link_unflag_nojs', {'flag': 'bucket_list_town', 'entity_id': town_id, 'view_mode': 'default'}, {'query': {'destination': path('<current>')}}) }}" aria-label="{{ 'Remove @name from your bucket list'|t({'@name': title}) }}"><i class="la la-times" aria-hidden="true"></i> {{ 'Remove'|t }}</a>
-    </div>
-  </div>
-{% elseif title is not empty %}
+{% if title is not empty %}
   {{ include('townscanada:town-tile', {
     title: title,
     url: url,

@@ -11,12 +11,68 @@
  * js/tclogin.js). The login modal opens as the page loads
  * (data-login-autoopen); the button stays for anyone who closes it.
  * Someone else's bucket list: "This page is private."
- * Otherwise the View: its header (the H1 and Towns), a link to Trips, then
- * Places, or "Places" with a short line when nothing is saved yet.
+ * Otherwise the View's header (the H1 and a line), a link to My trips, then
+ * the bucket list as town cards, built like the town cards on My trips
+ * (views-view-unformatted--tc-trips-itineraries.html.twig: same classes,
+ * no arrows, no numbers):
+ * - One card per saved town (tc_trips_towns block_1) and per town of a
+ *   saved place (this View's own result, so its rows are not printed).
+ *   Cards A–Z by town; places A–Z inside (the Views' sorts); places with no
+ *   town last, under "Other places".
+ * - A saved town's header: name, province, number of saved places and
+ *   "On <trip>" when a trip has it (a town stop, or one of its places),
+ *   then "+ Trip" (Bootstrap dropdown of your trips; a trip that has it is
+ *   ticked and can't be picked; helper_module.trip_add_town) and a grey x
+ *   that takes it off the bucket list (Flag's unflag routes). A town that is
+ *   only there for its places has no buttons: it isn't saved.
+ * - Each place: name, "On <trip>" when a trip has it, "+ Trip"
+ *   (helper_module.trip_add) and the x.
+ * - No trips yet: "+ Trip" opens the new trip form.
+ * - The x with JavaScript (js/trip-stops.js) removes the nearest
+ *   data-tc-unsave-row with no reload: a place's row, or a saved town's
+ *   card when it has no places. A card marked data-tc-unsave-empty (a town
+ *   that isn't saved, or Other places) goes when its last place does. A
+ *   saved town that has places gets no data-tc-unsave-url, so its x reloads
+ *   the page (Flag's no-JavaScript route): the town comes off, its places
+ *   stay.
+ * - The dropdowns use Popper's fixed strategy (data-bs-popper-config) so
+ *   the card's overflow-hidden doesn't cut them off.
+ * pb-5 leaves room before the footer, as on My trips.
  * Views picks this template by its name (views-view--<view id>), for both
  * pages.
  */
 #}
+{% macro controls(kind, id, name, on_trips, open_trips, no_trips, live) %}
+  {% set flag = kind == 'town' ? 'bucket_list_town' : 'bucket_list' %}
+  {% set here = path('<current>') %}
+  {% if no_trips %}
+    <a class="btn btn-secondary btn-sm flex-shrink-0" href="{{ path('node.add', {'node_type': 'itinerary'}) }}" aria-label="{{ 'Create a trip'|t }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'Trip'|t }}</a>
+  {% else %}
+    <div class="dropdown flex-shrink-0">
+      <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'Add @name to a trip'|t({'@name': name}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'Trip'|t }}</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        {% for trip in on_trips %}
+          <li><span class="dropdown-item disabled" aria-disabled="true"><i class="la la-check" aria-hidden="true"></i> {{ trip.label }}</span></li>
+        {% endfor %}
+        {% for trip in open_trips %}
+          <li>
+            {% if kind == 'town' %}
+              <form method="post" action="{{ path('helper_module.trip_add_town', {'node': trip.id, 'taxonomy_term': id}, {'query': {'destination': here}}) }}">
+            {% else %}
+              <form method="post" action="{{ path('helper_module.trip_add', {'node': trip.id, 'place': id}, {'query': {'destination': here}}) }}">
+            {% endif %}
+              <button type="submit" class="dropdown-item">{{ trip.label }}</button>
+            </form>
+          </li>
+        {% endfor %}
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{{ path('node.add', {'node_type': 'itinerary'}) }}"><i class="la la-plus" aria-hidden="true"></i> {{ 'New trip'|t }}</a></li>
+      </ul>
+    </div>
+  {% endif %}
+  <a class="btn btn-link text-body-secondary text-decoration-none fs-5 lh-1 p-2 flex-shrink-0 tc-unsave" rel="nofollow"{% if live %} data-tc-unsave-url="{{ path('flag.action_link_unflag', {'flag': flag, 'entity_id': id, 'view_mode': 'default'}) }}"{% endif %} href="{{ path('flag.action_link_unflag_nojs', {'flag': flag, 'entity_id': id, 'view_mode': 'default'}, {'query': {'destination': here}}) }}" aria-label="{{ 'Remove @name from your bucket list'|t({'@name': name}) }}"><i class="la la-times" aria-hidden="true"></i></a>
+{% endmacro %}
+{% import _self as bucket %}
 {%
   set classes = [
     'view',
@@ -24,6 +80,7 @@
     'view-id-' ~ id,
     'view-display-id-' ~ display_id,
     dom_id ? 'js-view-dom-id-' ~ dom_id,
+    'pb-5',
   ]
 %}
 {% set own = display_id != 'page_1' or (view.args[0] ?? '') == user.id %}
@@ -39,23 +96,110 @@
     <h1 class="tc-page-title">{{ 'Bucket list'|t }}</h1>
     <p>{{ 'This page is private.'|t }}</p>
   {% else %}
+    {# Per member; changes when trips, flaggings or towns are saved. #}
+    {{ {'#cache': {'contexts': ['user', 'url.path'], 'tags': ['node_list', 'flagging_list', 'taxonomy_term_list']}} }}
+    {{ attach_library('townscanada/trip-stops') }}
     {% if header %}
       <div class="view-header">
         {{ header }}
       </div>
     {% endif %}
     <p><a class="fw-semibold" href="{{ path('view.tc_trips_itineraries.page_1', {'user': user.id}) }}">{{ 'My trips'|t }} <i class="la la-arrow-right" aria-hidden="true"></i></a></p>
-    {% if rows %}
-      <div class="view-content">
-        {{ rows }}
-      </div>
+
+    {% set provinces = {'yt': 'Yukon', 'nt': 'Northwest Territories', 'nu': 'Nunavut', 'bc': 'British Columbia', 'ab': 'Alberta', 'sk': 'Saskatchewan', 'mb': 'Manitoba', 'on': 'Ontario', 'qc': 'Quebec', 'nb': 'New Brunswick', 'pe': 'Prince Edward Island', 'ns': 'Nova Scotia', 'nl': 'Newfoundland and Labrador'} %}
+
+    {# Your trips, each with the places and towns it has (a town stop, or
+       the town of a place stop). Ids as strings, so "in" compares like
+       with like. #}
+    {% set trip_info = [] %}
+    {% for t in drupal_view_result('tc_trips_itineraries', 'block_1') %}
+      {% set trip_places = [] %}
+      {% set trip_towns = [] %}
+      {% for item in t._entity.field_stops %}
+        {% set stop = item.entity %}
+        {% if stop %}
+          {% set stop_place = stop.hasField('field_place') and not stop.field_place.isEmpty() ? stop.field_place.entity : null %}
+          {% set stop_town = stop.hasField('field_town') and not stop.field_town.isEmpty() ? stop.field_town.target_id : (stop_place and stop_place.hasField('field_canadian_towns') and not stop_place.field_canadian_towns.isEmpty() ? stop_place.field_canadian_towns.target_id : null) %}
+          {% if stop_place %}
+            {% set trip_places = trip_places|merge([stop_place.id ~ '']) %}
+          {% endif %}
+          {% if stop_town %}
+            {% set trip_towns = trip_towns|merge([stop_town ~ '']) %}
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+      {% set trip_info = trip_info|merge([{'trip': t._entity, 'places': trip_places, 'towns': trip_towns}]) %}
+    {% endfor %}
+    {% set no_trips = trip_info is empty %}
+
+    {# Saved towns first, then each saved place under its town. #}
+    {% set groups = {} %}
+    {% for r in drupal_view_result('tc_trips_towns', 'block_1') %}
+      {% set groups = groups|merge({('t' ~ r._entity.id): {'town': r._entity, 'saved': true, 'places': []}}) %}
+    {% endfor %}
+    {% for r in view.result %}
+      {% set place = r._entity %}
+      {% set town = place.hasField('field_canadian_towns') and not place.field_canadian_towns.isEmpty() ? place.field_canadian_towns.entity : null %}
+      {% set key = town ? 't' ~ town.id : 'other' %}
+      {% set group = groups[key] ?? {'town': town, 'saved': false, 'places': []} %}
+      {% set groups = groups|merge({(key): group|merge({'places': group.places|merge([place])})}) %}
+    {% endfor %}
+
+    {% if groups is empty %}
+      <p>{{ 'Nothing saved yet. Tap the bucket on a town, listing or point of interest to save it here.'|t }}</p>
     {% else %}
-      {{ include('townscanada:section', {
-        heading: 'Places'|t,
-        heading_id: 'tc-trips-places-empty',
-        heading_level: 3,
-        content: {'#markup': '<p>' ~ 'Nothing saved yet. Tap the bucket on a listing or point of interest to save it here.'|t ~ '</p>'},
-      }, false) }}
+      <div>
+        {% for group in groups|sort((a, b) => ((a.town ? 0 : 1) <=> (b.town ? 0 : 1)) ?: (a.town.label|lower <=> b.town.label|lower)) %}
+          {% set town = group.town %}
+          {% set code = town and town.hasField('field_province_code') ? town.field_province_code.value|lower|clean_class : '' %}
+          {% set count = group.places|length %}
+          {% set name = town ? town.label : 'Other places'|t %}
+          {% set on_trips = town ? trip_info|filter(t => (town.id ~ '') in t.towns)|map(t => t.trip) : [] %}
+          {% set open_trips = town ? trip_info|filter(t => (town.id ~ '') not in t.towns)|map(t => t.trip) : [] %}
+          {% set line = [] %}
+          {% if provinces[code] is defined %}
+            {% set line = line|merge([provinces[code]]) %}
+          {% endif %}
+          {% if count %}
+            {% set line = line|merge([count == 1 ? '1 place'|t : '@n places'|t({'@n': count})]) %}
+          {% endif %}
+          <div class="tc-town-group border rounded overflow-hidden mt-2 bg-white{{ code ? ' province-' ~ code }}"{% if group.saved and count == 0 %} data-tc-unsave-row{% elseif not group.saved %} data-tc-unsave-empty{% endif %}>
+            <div class="tc-town-group__head d-flex align-items-center gap-2 py-2 pe-1 bg-light">
+              <span class="tc-stop__strip align-self-stretch rounded flex-shrink-0" aria-hidden="true"></span>
+              <span class="d-flex flex-column flex-grow-1 text-break">
+                {% if town %}
+                  <a class="h2 fs-5 mb-0 text-body text-decoration-none" href="{{ path('entity.taxonomy_term.canonical', {'taxonomy_term': town.id}) }}">{{ town.label }}</a>
+                {% else %}
+                  <span class="h2 fs-5 mb-0">{{ name }}</span>
+                {% endif %}
+                {% if line or on_trips %}
+                  <span class="small text-secondary">{{ line|join(' · ') }}{% if on_trips %}{{ line ? ' · ' }}{{ 'On @trips'|t({'@trips': on_trips|map(x => x.label)|join(', ')}) }}{% endif %}</span>
+                {% endif %}
+              </span>
+              {% if group.saved %}
+                {{ bucket.controls('town', town.id, town.label, on_trips, open_trips, no_trips, count == 0) }}
+              {% endif %}
+            </div>
+            {% if count %}
+              <ul class="list-unstyled mb-0 ps-3 pe-1">
+                {% for place in group.places %}
+                  {% set place_on = trip_info|filter(t => (place.id ~ '') in t.places)|map(t => t.trip) %}
+                  {% set place_open = trip_info|filter(t => (place.id ~ '') not in t.places)|map(t => t.trip) %}
+                  <li class="d-flex align-items-center gap-2 py-1 border-top bg-white" data-tc-unsave-row>
+                    <span class="d-flex flex-column flex-grow-1 text-break">
+                      <a class="fw-semibold text-body text-decoration-none" href="{{ path('entity.node.canonical', {'node': place.id}) }}">{{ place.label }}</a>
+                      {% if place_on %}
+                        <span class="small text-secondary"><i class="la la-check" aria-hidden="true"></i> {{ 'On @trips'|t({'@trips': place_on|map(x => x.label)|join(', ')}) }}</span>
+                      {% endif %}
+                    </span>
+                    {{ bucket.controls('place', place.id, place.label, place_on, place_open, no_trips, true) }}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
     {% endif %}
   {% endif %}
 </div>
