@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * One row on the "Shared with me" page (tc_shared_with_me): the owner's
+ * picture on the left, then the item's title (a link) with "by {owner}"
+ * under it. Same row classes as Follow requests and Followers.
+ * Field ids: user_picture, title, name (the owner, through the uid
+ * relationship).
+ */
+#}
+<div class="tc-member-row">
+  <span class="tc-member-row__picture">{{ fields.user_picture.content }}</span>
+  <span class="tc-member-row__name">
+    {{ fields.title.content }}
+    <span class="d-block small fw-normal text-body-secondary">{{ 'by'|t }} {{ fields.name.content }}</span>
+  </span>
+</div>
