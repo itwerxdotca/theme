@@ -17,9 +17,19 @@
  *   nothing at all when none are filled in.
  * - The rest of the profile fields below.
  *
+ * Private accounts (ProfilePrivacyHelper in helper_module): people who may
+ * not see the whole profile (not the member, an admin or a follower) get
+ * the banner, picture, name, "Private account" and the Follow button.
+ * Field access hides the other fields in content; profile_open hides what
+ * this template reads straight from the account (social links, Member
+ * since). Contact shows only when the visitor may open the contact form
+ * (mutual followers): drupal_link() checks that access.
+ *
  * Available variables:
  * - content: The profile fields.
  * - user: The member whose profile this is.
+ * - profile_open: Whether the visitor may see the whole profile
+ *   (helper_module_preprocess_user()).
  * - attributes: HTML attributes for the container element.
  */
 #}
@@ -43,7 +53,10 @@
     {% set social = social|merge([network|merge({'key': key, 'url': url})]) %}
   {% endif %}
 {% endfor %}
-{% set private = user.field_private_account.value is same as(null) or user.field_private_account.value %}
+{# Empty counts as private, as in ProfilePrivacyHelper::isPrivate(). On an
+   empty field ".value" falls back to getValue() (an empty array), so test
+   isEmpty() rather than null. #}
+{% set private = user.field_private_account.isEmpty() or user.field_private_account.value %}
 <article{{ attributes.addClass('profile', 'tc-profile') }}>
   <div class="tc-profile__banner tc-profile__banner--{{ colour|clean_class }}">
     {% if banner %}
@@ -55,7 +68,9 @@
     {{ content.user_picture }}
     {{ content.field_user_fullname }}
     {{ content.field_user_bio }}
-    <span class="tc-profile__since">{{ 'Member since @year'|t({'@year': user.getCreatedTime()|date('Y')}) }}</span>
+    {% if profile_open %}
+      <span class="tc-profile__since">{{ 'Member since @year'|t({'@year': user.getCreatedTime()|date('Y')}) }}</span>
+    {% endif %}
     {% if private %}
       <span class="tc-profile__private"><i class="la la-lock" aria-hidden="true"></i> {{ 'Private account'|t }}</span>
     {% endif %}
@@ -71,7 +86,7 @@
          Only shown when you may use it: never on your own profile. #}
       {{ drupal_link('Contact'|t, '/user/' ~ user.id ~ '/contact', {'attributes': {'class': ['btn', 'tc-btn-indigo']}}, true) }}
     </div>
-    {% if social %}
+    {% if profile_open and social %}
       <ul class="tc-profile__social">
         {% for link in social %}
           <li><a class="tc-social tc-social--{{ link.key }}" href="{{ link.url }}" target="_blank" rel="noopener me" aria-label="{{ link.label }}" title="{{ link.label }}"><i class="{{ link.icon }}" aria-hidden="true"></i></a></li>
