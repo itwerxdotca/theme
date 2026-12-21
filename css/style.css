@@ -1422,11 +1422,11 @@ input[type=search] {
 }
 
 .node-form {
-  margin: 2rem 0;
+  margin: 0 0 2rem;
 }
 @media (min-width: 992px) {
   .node-form {
-    margin: 2rem;
+    margin: 0 2rem 2rem;
   }
 }
 .node-form .form-actions {
