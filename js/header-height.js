@@ -4,7 +4,8 @@
  * and moves the listing category menu's panels out of its scrolling row
  * (see the second behavior below). Also site-wide: the "near me" button on
  * the front page, the focus outline shown only after keyboard use, and
- * pull down to refresh in the installed app (the last two behaviors below).
+ * pull down to refresh in the installed app, and the "Make your account
+ * public?" pop-up on the Account form (the last three behaviors below).
  *
  * The header's height isn't constant — the logo and icon sizes change at
  * breakpoints (see .navbar-brand img and .site-header i.la rules in
@@ -292,6 +293,111 @@
             slideBack();
           }
         }, { passive: true });
+      });
+    }
+  };
+
+  /**
+   * Account form: switching Private account off opens the "Make your
+   * account public?" pop-up (#tc-go-public). helper_module's
+   * ProfilePrivacyHelper adds it only while it is needed: the member's own
+   * private account, not confirmed in the last 10 minutes. Cancel, the
+   * close button or Esc switch Private account back on. Make public (or
+   * Enter in the Password box) sends the password to /user/confirm/check
+   * (ConfirmIdentityController); when it's right the form saves, otherwise
+   * the message shows under the Password box and the pop-up stays open.
+   */
+  Drupal.behaviors.townscanadaGoPublic = {
+    attach: function (context) {
+      once('tc-go-public', '[data-tc-go-public]', context).forEach(function (modalEl) {
+        var form = modalEl.closest('form');
+        var box = form && form.querySelector('input[name="field_private_account[value]"]');
+        var save = form && form.querySelector('[data-drupal-selector="edit-submit"]');
+        var ok = modalEl.querySelector('[data-tc-go-public-ok]');
+        var password = modalEl.querySelector('[data-tc-go-public-pass]');
+        var feedback = modalEl.querySelector('[data-tc-go-public-feedback]');
+        var checkUrl = modalEl.getAttribute('data-tc-go-public-check');
+        if (!box || !save || !ok || !password || !feedback || !checkUrl || !window.bootstrap) {
+          return;
+        }
+        var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        var saving = false;
+        var fallback = Drupal.t('Your password can’t be checked right now. Try again later.');
+
+        function clearError() {
+          password.classList.remove('is-invalid');
+          feedback.textContent = '';
+        }
+
+        function showError(message) {
+          password.classList.add('is-invalid');
+          // The message is the site's own text from the check (it may hold
+          // a "reset your password" link).
+          feedback.innerHTML = message;
+          password.focus();
+          password.select();
+        }
+
+        box.addEventListener('change', function () {
+          if (!box.checked) {
+            modal.show();
+          }
+        });
+        modalEl.querySelectorAll('[data-tc-go-public-cancel]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            modal.hide();
+          });
+        });
+        modalEl.addEventListener('hidden.bs.modal', function () {
+          if (!saving) {
+            box.checked = true;
+            password.value = '';
+            clearError();
+          }
+        });
+        modalEl.addEventListener('shown.bs.modal', function () {
+          password.focus();
+        });
+        password.addEventListener('input', clearError);
+        password.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            ok.click();
+          }
+        });
+
+        ok.addEventListener('click', function () {
+          if (ok.disabled) {
+            return;
+          }
+          ok.disabled = true;
+          fetch(checkUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ password: password.value })
+          })
+            .then(function (response) {
+              return response.json();
+            })
+            .then(function (result) {
+              if (result && result.ok) {
+                saving = true;
+                password.value = '';
+                form.requestSubmit(save);
+                return;
+              }
+              showError(result && result.message ? result.message : fallback);
+            })
+            .catch(function () {
+              showError(fallback);
+            })
+            .finally(function () {
+              if (!saving) {
+                ok.disabled = false;
+              }
+            });
+        });
       });
     }
   };
