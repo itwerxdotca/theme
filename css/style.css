@@ -2241,6 +2241,12 @@ footer[role="contentinfo"] a:not(.btn):focus {
   border-bottom: 1px solid var(--bs-border-color, #dee2e6);
 }
 
+/* Notifications in the account menu: about five rows, then it scrolls.
+   Bootstrap has no utility for a fixed maximum height. */
+.tc-notifications__list {
+  max-height: 320px;
+}
+
 .tc-member-row__picture img {
   display: block;
   width: 40px;

@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * The unread count (tc_notifications, block_2): a Bootstrap badge, nothing
+ * when there is nothing unread. Hidden: js/header-height.js copies it to the
+ * Notifications accordion in the account menu and to the header's Account
+ * menu button. Its data attributes are the addresses that script uses to
+ * clear the count.
+ */
+#}
+{% set count = view.result|length %}
+{% if count %}
+  <span class="d-none badge rounded-pill text-bg-primary"
+        data-tc-notifications-count
+        data-tc-seen-url="{{ path('helper_module.notifications_seen') }}"
+        data-tc-token-url="{{ path('system.csrftoken') }}">
+    {{- count > 99 ? '99+' : count -}}
+    <span class="visually-hidden"> {{ 'unread notifications'|t }}</span>
+  </span>
+{% endif %}

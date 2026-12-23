@@ -5,7 +5,8 @@
  * (see the second behavior below). Also site-wide: the "near me" button on
  * the front page, the focus outline shown only after keyboard use, and
  * pull down to refresh in the installed app, and the "Make your account
- * public?" pop-up on the Account form (the last three behaviors below).
+ * public?" pop-up on the Account form, and the unread notifications count
+ * on the Account menu button (the last four behaviors below).
  *
  * The header's height isn't constant — the logo and icon sizes change at
  * breakpoints (see .navbar-brand img and .site-header i.la rules in
@@ -396,6 +397,78 @@
               if (!saving) {
                 ok.disabled = false;
               }
+            });
+        });
+      });
+    }
+  };
+
+  /**
+   * Notifications: shows the unread count (views-view--tc-notifications--
+   * block-2.html.twig, printed hidden in the account menu) on the header's
+   * Account menu button and in the Notifications accordion's heading.
+   * Opening the accordion marks everything as read (POST
+   * /user/notifications/seen, helper_module's NotificationController) and
+   * takes both counts away; if that fails, they stay.
+   */
+  Drupal.behaviors.townscanadaNotifications = {
+    attach: function (context) {
+      once('tc-notifications', '[data-tc-notifications-count]', context).forEach(function (source) {
+        var button = document.querySelector('.site-header [data-bs-target="#offcanvasRight"]');
+        var slot = document.querySelector('[data-tc-notifications-slot]');
+        var panel = document.getElementById('tc-notifications-panel');
+        var busy = false;
+        var done = false;
+        if (!button || !slot || !panel) {
+          return;
+        }
+
+        function badge() {
+          var copy = document.createElement('span');
+          copy.className = 'badge rounded-pill text-bg-primary';
+          copy.innerHTML = source.innerHTML;
+          return copy;
+        }
+
+        var onHeader = badge();
+        onHeader.id = 'tc-notifications-count';
+        onHeader.classList.add('position-absolute', 'top-0', 'start-100', 'translate-middle');
+        button.classList.add('position-relative');
+        button.setAttribute('aria-describedby', onHeader.id);
+        button.appendChild(onHeader);
+        var onHeading = badge();
+        slot.appendChild(onHeading);
+
+        panel.addEventListener('show.bs.collapse', function () {
+          if (busy || done) {
+            return;
+          }
+          busy = true;
+          fetch(source.getAttribute('data-tc-token-url'), { credentials: 'same-origin' })
+            .then(function (response) {
+              if (!response.ok) {
+                throw new Error('token');
+              }
+              return response.text();
+            })
+            .then(function (token) {
+              return fetch(source.getAttribute('data-tc-seen-url'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-Token': token, 'Accept': 'application/json' }
+              });
+            })
+            .then(function (response) {
+              if (response.ok) {
+                done = true;
+                onHeader.remove();
+                onHeading.remove();
+                button.removeAttribute('aria-describedby');
+              }
+            })
+            .catch(function () {})
+            .finally(function () {
+              busy = false;
             });
         });
       });
