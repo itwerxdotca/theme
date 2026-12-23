@@ -11,10 +11,11 @@
  * tc_follow_request); the links reload the page, so the button updates.
  */
 #}
-{% set request = fields.link_request.content|render %}
+{# |trim makes it plain text; without it the check below never matches. #}
+{% set request = fields.link_request.content|render|trim %}
 <div class="tc-follow-button">
   {% if 'action-unflag' in request %}
-    {{ request }}
+    {{ fields.link_request.content }}
   {% else %}
     {{ fields.link_follow.content }}
   {% endif %}
