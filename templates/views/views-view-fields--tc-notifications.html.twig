@@ -1,0 +1,15 @@
+{#
+/**
+ * @file
+ * One notification (tc_notifications, page and account menu): the text, a
+ * link that marks it as read and opens what it is about, then when. Unread
+ * ones are bold (fw-bold on the row, from the View's row class).
+ * Field ids: label, created.
+ */
+#}
+<div class="tc-member-row">
+  <span>
+    {{ fields.label.content }}
+    <span class="d-block small fw-normal text-body-secondary">{{ fields.created.content }}</span>
+  </span>
+</div>

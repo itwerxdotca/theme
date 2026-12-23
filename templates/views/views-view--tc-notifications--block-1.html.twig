@@ -1,0 +1,39 @@
+{#
+/**
+ * @file
+ * Notifications at the top of the account menu (tc_notifications, block_1,
+ * in the right offcanvas): a Bootstrap accordion, closed at first. Open, it
+ * shows about five and scrolls through the rest; "See all" stays under it.
+ * Also prints the unread count (block_2), hidden: js/header-height.js puts
+ * it in the accordion's heading and on the header's Account menu button, and
+ * clears it when the accordion opens.
+ */
+#}
+<div{{ attributes.addClass('accordion accordion-flush border-bottom mb-3') }}>
+  <div class="accordion-item">
+    <h3 class="accordion-header">
+      <button class="accordion-button collapsed px-2 bg-transparent text-body shadow-none"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#tc-notifications-panel"
+              aria-expanded="false"
+              aria-controls="tc-notifications-panel">
+        <span class="flex-grow-1">{{ view.getTitle() }}</span>
+        <span class="me-2" data-tc-notifications-slot></span>
+      </button>
+    </h3>
+    <div id="tc-notifications-panel" class="accordion-collapse collapse">
+      <div class="accordion-body px-2 pt-0">
+        {% if rows %}
+          <div class="tc-notifications__list overflow-auto">
+            {{ rows }}
+          </div>
+          <a class="d-inline-block small mt-3" href="{{ path('view.tc_notifications.page_1', {'user': user.id}) }}">{{ 'See all notifications'|t }}</a>
+        {% elseif empty %}
+          <p class="small text-body-secondary mb-0">{{ empty }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {{ drupal_view('tc_notifications', 'block_2') }}
+</div>
