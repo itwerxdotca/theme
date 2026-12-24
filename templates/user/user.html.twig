@@ -16,6 +16,10 @@
  *   (a full address, or a username turned into the network's address);
  *   nothing at all when none are filled in.
  * - The rest of the profile fields below.
+ * - Three-dots button over the banner, on other members' profiles for
+ *   signed-in members: opens the "Profile options" offcanvas with the
+ *   tc_profile_options View (Mute notifications for now; each new option is
+ *   a flag link field in that View).
  *
  * Private accounts (ProfilePrivacyHelper in helper_module): people who may
  * not see the whole profile (not the member, an admin or a follower) get
@@ -57,12 +61,21 @@
    empty field ".value" falls back to getValue() (an empty array), so test
    isEmpty() rather than null. #}
 {% set private = user.field_private_account.isEmpty() or user.field_private_account.value %}
-<article{{ attributes.addClass('profile', 'tc-profile') }}>
+{# Empty (no flag link) on your own profile: the View skips the current user.
+   |trim makes it plain text, so the check below can match. #}
+{% set options = logged_in ? drupal_view('tc_profile_options', 'block_1', user.id)|render : '' %}
+{% set has_options = 'class="flag ' in options|trim %}
+<article{{ attributes.addClass('profile', 'tc-profile', has_options ? 'position-relative') }}>
   <div class="tc-profile__banner tc-profile__banner--{{ colour|clean_class }}">
     {% if banner %}
       <img src="{{ banner.uri.value|image_style('hero_1200x675') }}" alt="" loading="lazy">
     {% endif %}
   </div>
+  {% if has_options %}
+    <button type="button" class="btn btn-light rounded-circle position-absolute top-0 end-0 m-2 p-2 fs-4 lh-1" data-bs-toggle="offcanvas" data-bs-target="#tc-profile-options" aria-controls="tc-profile-options" aria-label="{{ 'Profile options'|t }}">
+      <i class="la la-ellipsis-h" aria-hidden="true"></i>
+    </button>
+  {% endif %}
 
   <div class="tc-profile__head">
     {{ content.user_picture }}
@@ -96,4 +109,13 @@
   </div>
 
   {{ content|without('user_picture', 'field_user_fullname', 'field_user_bio', 'member_for', 'field_banner_colour', 'field_banner_image', 'field_private_account', 'field_social_facebook', 'field_social_youtube', 'field_social_instagram', 'field_social_tiktok', 'field_social_linkedin', 'field_social_x', 'group_socials') }}
+
+  {% if has_options %}
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="tc-profile-options" aria-labelledby="tc-profile-options-label">
+      <h2 class="visually-hidden" id="tc-profile-options-label">{{ 'Profile options'|t }}</h2>
+      <div class="offcanvas-body">
+        {{ options }}
+      </div>
+    </div>
+  {% endif %}
 </article>

@@ -1,0 +1,15 @@
+{#
+/**
+ * @file
+ * The "tc_profile_options" View: the menu behind the three-dots button on a
+ * member's profile (user.html.twig). One row per flag link field; a link you
+ * may not use is empty and gets no row.
+ */
+#}
+<ul class="nav navbar-nav px-2">
+  {% for field in fields %}
+    {% if field.content|render|trim is not empty %}
+      <li class="nav-item">{{ field.content }}</li>
+    {% endif %}
+  {% endfor %}
+</ul>
