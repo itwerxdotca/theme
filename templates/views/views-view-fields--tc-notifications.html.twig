@@ -5,11 +5,21 @@
  * link that marks it as read and opens what it is about, then when. Unread
  * ones are bold (fw-bold on the row, from the View's row class).
  * Field ids: label, created.
+ *
+ * DANSE's label field comes out escaped twice, and names from ECA three
+ * times (O'Brien). So the text is made plain here, and Twig escapes it once:
+ * code typed in a trip name still shows as text.
  */
 #}
+{% set html = fields.label.content|render|trim %}
+{% set url = (html|split('href="')[1] ?? '')|split('"')|first|replace({'&amp;': '&'}) %}
+{% set text = html|striptags %}
+{% for pass in 1..3 %}
+  {% set text = text|replace({'&amp;': '&', '&#039;': "'", '&quot;': '"', '&lt;': '<', '&gt;': '>'}) %}
+{% endfor %}
 <div class="tc-member-row">
   <span>
-    {{ fields.label.content }}
+    <a href="{{ url }}" class="text-body text-decoration-none">{{ text }}</a>
     <span class="d-block small fw-normal text-body-secondary">{{ fields.created.content }}</span>
   </span>
 </div>

@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * The Mute notifications flag, a row in the "Profile options" menu
+ * (tc_profile_options View): nothing this member does sends you a
+ * notification (NotificationHelper). They aren't told.
+ */
+#}
+{{ attach_library('flag/flag.link') }}
+{% set unflag = action == 'unflag' %}
+{% set classes = [
+  'flag',
+  'flag-' ~ flag.id()|clean_class,
+  'js-flag-' ~ flag.id()|clean_class ~ '-' ~ flaggable.id(),
+  unflag ? 'action-unflag' : 'action-flag',
+] %}
+{% set attributes = attributes.addClass('nav-link').setAttribute('rel', 'nofollow') %}
+<span class="{{ classes|join(' ') }}"><a{{ attributes }}><i class="{{ unflag ? 'la la-bell' : 'la la-bell-slash' }}" aria-hidden="true"></i> {{ title }}</a></span>
