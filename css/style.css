@@ -7,8 +7,6 @@
 /* ============================================
    1. FONTS & ROOT VARIABLES
    ============================================ */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 :root,
 [data-bs-theme=light] {
   /* Layout */
@@ -295,18 +293,8 @@ a:hover {
 .nav-pills {
   --bs-nav-pills-link-active-bg: var(--bs-primary);
 }
-.tabs-primary {
-  margin: 1rem 0;
-}
-.tabs-secondary {
-  margin: 0 0 1rem 0;
-}
 
 @media (max-width: 767.98px) {
-  .tabs-wrapper .tab-toggle {
-    color: var(--bs-emphasis-color);
-    padding: 0.5rem 1rem;
-  }
   .tabs-wrapper .nav-tabs {
     border: var(--bs-border-width) solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
@@ -345,12 +333,6 @@ a:hover {
   }
   .tabs-wrapper.is-collapsible .is-open .nav-item:not(.active) {
     border-top: var(--bs-border-width) solid var(--bs-border-color);
-  }
-}
-
-@media (min-width: 768px) {
-  .tabs-wrapper .tab-toggle {
-    display: none;
   }
 }
 
@@ -558,20 +540,6 @@ tr.region-title td {
     display: block;
   }
 }
-.navbar-brand a.site-title {
-  color: #212529;
-  text-decoration: none;
-}
-.navbar-brand a.site-title:hover {
-  color: #212529;
-  text-decoration: none;
-}
-.navbar-brand .site-title {
-  font-size: 1.5rem;
-  font-weight: bold;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
 .navbar-brand img {
   height: 36px;
   margin: 0 1rem 0 0;
@@ -615,18 +583,6 @@ tr.region-title td {
   align-items: center;
 }
 
-/* Dark navbar brand */
-.navbar-dark .navbar-brand a.site-title,
-.footer-dark .navbar-brand a.site-title {
-  color: #f8f9fa;
-  text-decoration: none;
-}
-.navbar-dark .navbar-brand a.site-title:hover,
-.footer-dark .navbar-brand a.site-title:hover {
-  color: #f8f9fa;
-  text-decoration: none;
-}
-
 /* Region layout */
 .region-nav-branding,
 .region-nav-additional {
@@ -664,13 +620,6 @@ tr.region-title td {
   color: #fff;
   font-size: 1.4rem;
   line-height: 1;
-}
-
-.term-label {
-  font-size: .9rem;
-  color: rgba(255,255,255,0.95);
-  margin-top: .25rem;
-  pointer-events: none;
 }
 
 @media (min-width: 600px) {
@@ -731,84 +680,15 @@ body > .offcanvas {
   flex: 1;
 }
 
-.right-sidebar {
-  width: 300px;
-  margin-left: 20px;
-}
-
 @media (max-width: 991.98px) {
   .content-with-sidebar {
     flex-direction: column;
-  }
-  .right-sidebar {
-    width: 100%;
-    margin-left: 0;
-    margin-top: 2rem;
   }
 }
 
 /* ============================================
    5. CONTENT TYPES
    ============================================ */
-
-/* --- Blog --- */
-.blog-section-three .btn-twentyTwo {
-  position: absolute;
-  right: 0;
-  top: 8px;
-}
-
-.blog-meta-three .post-img {
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.blog-meta-three .post-date {
-  font-size: 14px;
-  letter-spacing: 1px;
-}
-
-.blog-meta-three .blog-title {
-  font-size: 26px;
-  line-height: 1.53em;
-}
-.blog-meta-three .blog-title.xl {
-  font-size: 32px;
-}
-.blog-meta-three .blog-title:hover {
-  color: var(--prime-five);
-}
-
-.blog-meta-three .read-btn {
-  line-height: 45px;
-  border: 1px solid #DBDBDB;
-  border-radius: 23px;
-  padding: 0 32px;
-  color: var(--prime-two);
-}
-.blog-meta-three .read-btn:hover {
-  border-color: var(--prime-two);
-  background: var(--prime-two);
-  color: #fff;
-}
-
-.blog-meta-three .read-btn-two {
-  line-height: 45px;
-  border: 1px solid var(--prime-ten);
-  border-radius: 23px;
-  padding: 0 32px;
-  color: var(--prime-ten);
-}
-.blog-meta-three .read-btn-two:hover {
-  background: var(--prime-ten);
-  color: #fff;
-}
-
-.blog-meta-three.text-style {
-  padding: 35px 50px 40px;
-  border: 2px solid #000;
-  border-radius: 8px;
-}
 
 .title {
   text-align: center;
@@ -836,146 +716,6 @@ body > .offcanvas {
   padding: 25px;
 }
 
-.view-listing-detail-header .view-content .views-row {
-  padding: 0;
-}
-
-.business-detail-header {
-  min-height: 300px;
-  position: relative;
-}
-
-.business-detail-header-text .field-photo {
-  text-align: center;
-}
-.business-detail-header-text .field-photo img {
-  display: inline;
-  width: 100%;
-}
-
-.business-detail-header-text .field-title {
-  border-bottom: 1px solid rgba(255,255,255,0.4);
-  font-size: 2.5rem;
-  margin-bottom: 20px;
-  margin-top: 30px;
-  padding-bottom: 10px;
-  line-height: 1.2;
-}
-
-.business-detail-header-text .field-address {
-  padding-bottom: 10px;
-}
-.business-detail-header-text .field-phone {
-  margin-bottom: 30px;
-}
-.business-detail-header-text .field-phone,
-.business-detail-header-text .field-website {
-  display: inline-block;
-}
-.business-detail-header-text .field-address .field,
-.business-detail-header-text .field-phone .field,
-.business-detail-header-text .field-website .field {
-  display: inline;
-}
-.business-detail-header-text .field-website {
-  padding-left: 25px;
-}
-.business-detail-header-text span.glyphicon {
-  width: 20px;
-}
-.business-detail-header-text .field-map {
-  z-index: 1;
-  border: 1px solid #aaa;
-  background: #fff;
-  padding: 5px;
-}
-.business-detail-header-text .field-map .leaflet-container {
-  height: 300px;
-}
-
-@media (max-width: 767px) {
-  .business-detail-header-text .leaflet-container {
-    max-height: 200px;
-  }
-}
-
-@media (min-width: 992px) {
-  .business-detail-header-text {
-    position: absolute;
-    top: 0;
-    left: 0;
-    color: #fff;
-    z-index: 1;
-    float: left;
-    width: 100%;
-    height: 100%;
-    box-shadow: 0 -100px 250px rgba(0, 0, 0, 0.7) inset;
-  }
-  .business-detail-header-text .field-website a {
-    color: #fff;
-  }
-  .business-detail-header-text-inner {
-    position: absolute;
-    bottom: 30px;
-    width: 100%;
-  }
-  .business-detail-header-text .field-phone {
-    margin-bottom: 0px;
-  }
-  .business-detail-header-text .field-map {
-    position: absolute;
-    bottom: -80px;
-    right: 0;
-    float: right;
-  }
-  .business-detail-header-text .leaflet-container {
-    width: 100%;
-    height: 250px;
-  }
-}
-
-.business-detail-review {
-  padding-top: 20px;
-  background: #fff;
-}
-.business-detail-review .container {
-  display: flex;
-}
-
-.business-detail-review .fivestar-basic .fivestar-widget-static,
-.business-detail-header .fivestar-basic .fivestar-widget-static {
-  display: none;
-}
-
-.business-detail-main {
-  padding: 40px 0 80px;
-}
-
-.fivestar-summary {
-  display: flex;
-  gap: 5px;
-}
-.business-detail-review .fivestar-average-text {
-  padding-top: 8px;
-}
-
-.view-listing-review {
-  padding-top: 15px;
-}
-.view-listing-review .field-rating {
-  float: left;
-  margin-top: 8px;
-}
-
-.business-detail-review .field-rating-count {
-  color: #999;
-  margin-left: 20px;
-}
-.business-detail-review .field-write-comment {
-  padding-top: 0px;
-  margin-left: 25px;
-}
-
 .node--type-listing .content > .field {
   padding: 20px 0 20px 90px;
   border-bottom: 1px solid #F8F8F8;
@@ -994,19 +734,8 @@ body > .offcanvas {
   color: var(--main-color);
 }
 
-.node--type-listing .content .field.field-name-field-share-this {
-  padding-left: 0px;
-}
-.node--type-listing .content .field.field-name-field-share-this .field--label {
-  color: #2b2b2b;
-  padding: 0;
-}
-
 .node--type-listing .review {
   padding-bottom: 0;
-}
-.node--type-listing article.review .field.field--name-field-comment-rate {
-  padding-top: 10px;
 }
 .node--type-listing .links-inline {
   margin-top: 20px;
@@ -1026,12 +755,6 @@ body > .offcanvas {
   color: #2B2B2B;
   font-size: 20px;
 }
-
-.node--type-listing aside .field-listing-tags .field__items {
-  display: flex;
-  flex-wrap: wrap;
-}
-.node--type-listing aside .field-listing-tags .field__items a,
 .views-field-field-listing-tags .field-content a {
   padding: 7px 10px;
   border: 1px solid #dddddd;
@@ -1041,7 +764,6 @@ body > .offcanvas {
   border-radius: 8px;
   transition: all 0.15s ease;
 }
-.node--type-listing aside .field-listing-tags .field__items a:hover,
 .views-field-field-listing-tags .field-content a:hover {
   border: 1px solid var(--main-color);
   background-color: var(--main-color);
@@ -1063,67 +785,6 @@ body > .offcanvas {
 }
 .node--type-listing.teaser .field--name-title {
   color: var(--main-color);
-}
-.node--type-listing.teaser .content .field.field--name-field-image-thumbnail {
-  padding-left: 0;
-}
-.node--type-listing.teaser .content .field.field--name-field-image-thumbnail img {
-  width: 100%;
-}
-
-.node--type-listing.teaser .field.field--name-field-price-range::before,
-.node--type-listing.teaser .field.field--name-field-phone::before {
-  font-family: 'Font Awesome 6 Free';
-  font-weight: bold;
-  width: auto;
-  font-size: 14px;
-  background: none;
-  margin-right: 5px;
-  padding: 0;
-  color: #000;
-}
-.node--type-listing.teaser .field.field--name-field-price-range::before {
-  content: "\f155";
-}
-
-/* Similar listings */
-.block-similar-listing .views-row {
-  float: left;
-  width: 100%;
-  border-bottom: 1px dotted #eee;
-  margin-bottom: 20px;
-  min-height: 100px;
-}
-.block-similar-listing .views-row:last-child {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.block-similar-listing .views-row .views-row-inner {
-  padding: 0 0 0 115px;
-  position: relative;
-}
-.block-similar-listing .views-row .views-row-inner:hover {
-  box-shadow: none;
-}
-.block-similar-listing .views-row .views-row-inner .views-field-field-image-thumbnail {
-  float: left;
-  position: absolute;
-  left: 0;
-  top: 0px;
-  width: 100px;
-}
-.block-similar-listing .views-row .views-row-inner .views-field-field-image-thumbnail img {
-  border-radius: 12px;
-}
-.block-similar-listing .views-row .views-row-inner .views-field-title {
-  padding-bottom: 10px;
-}
-.block-similar-listing .views-row .views-row-inner .views-field-title a {
-  font-weight: 500;
-}
-.block-similar-listing .views-row .views-row-inner .views-field-field-locations {
-  color: #999;
 }
 
 /* Office Hours */
@@ -1183,18 +844,9 @@ span.office-hours__item-slots {
   line-height: 0;
 }
 
-/* Listing field icons (Font Awesome 6) */
-.node--type-listing:not(.teaser) .content > .field.field--name-body:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-website:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-open-time:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-price-range:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-phone:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-highlights:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-locations:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-photos:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-tags:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-category:before,
-.node--type-listing:not(.teaser) .content > .field.field--name-field-video:before {
+/* Description's icon (Font Awesome 6) */
+.node--type-listing:not(.teaser) .content > .field.field--name-body:before {
+  content: "\f303";
   font-family: 'Font Awesome 6 Free';
   font-weight: bold;
   font-size: 1.5rem;
@@ -1208,48 +860,6 @@ span.office-hours__item-slots {
   text-align: center;
   border-radius: 8px;
 }
-
-/* Each field's own icon. Same selector weight as the shared rule above
-   (:not(.teaser) included), so these win instead of every icon being
-   the description's pencil. */
-.node--type-listing:not(.teaser) .content > .field.field--name-body:before        { content: "\f303"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-website:before   { content: "\f0ac"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-open-time:before  { content: "\f017"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-phone:before      { content: "\f095"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-price-range:before { content: "\f155"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-highlights:before { content: "\f0eb"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-locations:before  { content: "\f015"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-photos:before     { content: "\f03e"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-tags:before       { content: "\f02c"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-category:before   { content: "\f02d"; }
-.node--type-listing:not(.teaser) .content > .field.field--name-field-video:before      { content: "\f03d"; }
-
-.field--name-field-highlights .field__items .field--item,
-.field--name-field-photos .field__items .field--item,
-.field--name-field-tags .field__items .field--item {
-  display: inline-block;
-  padding: 0px 20px 0 0;
-}
-.field--name-field-highlights .field__items .field--item {
-  position: relative;
-  padding-left: 20px;
-}
-.field--name-field-highlights .field__items .field--item:before {
-  position: absolute;
-  top: 0px;
-  left: 0;
-  font-family: 'Font Awesome 6 Free';
-  font-weight: 900;
-  display: inline;
-  content: "\f00c";
-  color: #8ac249;
-}
-.field--name-field-photos .field__items .field--item {
-  padding: 0px 20px 0 0;
-}
-.field--name-field-photos .field__items .field--item img {
-  width: 100px;
-}
 .node--type-listing footer {
   padding-top: 20px;
 }
@@ -1258,46 +868,11 @@ span.office-hours__item-slots {
    6. MEMBER ACTIONS & CONVERSION
    ============================================ */
 
-/* --- Sticky Mobile Action Bar --- */
+/* Phones: room at the bottom of every page */
 @media (max-width: 767.98px) {
-  .member-actions-sticky {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: #fff;
-    border-top: 1px solid #e9ecef;
-    padding: 0.75rem 1rem;
-    z-index: 1030;
-    display: flex;
-    justify-content: space-around;
-    gap: 0.5rem;
-    box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
-  }
-
-  .member-actions-sticky .btn {
-    flex: 1;
-    font-size: 0.875rem;
-    padding: 0.5rem;
-    white-space: nowrap;
-  }
-
-  /* Prevent content from hiding behind sticky bar */
   body {
     padding-bottom: 80px;
   }
-}
-
-/* --- Review CTA --- */
-.review-cta-empty {
-  text-align: center;
-  padding: 2rem 1rem;
-  background: #f8f9fa;
-  border-radius: 0.5rem;
-  border: 2px dashed #dee2e6;
-}
-.review-cta-empty .btn-primary {
-  margin-top: 0.75rem;
 }
 
 /* --- Bucket list toggle (templates/flag/flag--bucket-list.html.twig) ---
@@ -1386,13 +961,6 @@ span.office-hours__item-slots {
   transform: translateY(-50%);
 }
 
-/* --- Check-in / Success Teal Actions --- */
-.btn-checkin,
-.btn-add-gallery,
-.btn-bucket-list {
-  font-weight: 600;
-}
-
 /* ============================================
    7. DRUPAL FORMS & ADMIN
    ============================================ */
@@ -1468,11 +1036,6 @@ td > .form-item {
   background-color: #fff;
 }
 
-.system-file-system-settings .form-item label {
-  display: table;
-  font-weight: 700;
-}
-
 .form-type-datetime label {
   display: block;
 }
@@ -1511,17 +1074,6 @@ td > .form-item {
   padding: 1rem;
 }
 
-/* CKEditor fixes */
-.ckeditor-buttons li .cke-icon-only {
-  width: auto;
-}
-.ckeditor-buttons li a {
-  min-height: 28px;
-}
-.ckeditor-buttons .cke_button_icon img {
-  vertical-align: initial;
-}
-
 /* UI Widget links */
 .ui-widget-content a {
   color: var(--bs-primary);
@@ -1529,39 +1081,6 @@ td > .form-item {
 }
 .ui-widget-content a:hover {
   color: var(--bs-link-hover-color);
-}
-
-/* Views admin */
-.views-admin a {
-  color: var(--bs-primary);
-  text-decoration: underline;
-}
-.views-admin a:hover {
-  color: var(--bs-link-hover-color);
-}
-.views-admin .views-displays .tabs {
-  list-style: none;
-}
-.views-admin .views-ui-display-tab-bucket__title {
-  padding: 4px 6px 6px;
-}
-.views-admin .dropbutton .dropbutton-action > * {
-  line-height: 20px;
-  padding: 0.1em 0.5em;
-}
-.views-admin .dropbutton .dropbutton-action .btn-primary {
-  color: var(--bs-primary);
-  text-decoration: underline;
-}
-.views-admin .dropbutton .dropbutton-action .btn-primary:hover {
-  color: var(--bs-link-hover-color);
-  text-decoration: none;
-}
-.views-admin .view-preview-form .form-item-view-args,
-.views-admin .view-preview-form .form-actions {
-  display: block;
-  margin-left: 1rem;
-  margin-right: 1rem;
 }
 
 /* Placeholder reset */
@@ -1907,13 +1426,6 @@ code {
    .block-hierarchical-taxonomy-menu .dropdown-item .category-icon {
      font-size: 0.6875rem;
    }
-   .block-hierarchical-taxonomy-menu .category-icon-large .category-icon-svg {
-     width: 3.125rem;
-     height: 3.125rem;
-   }
-   .block-hierarchical-taxonomy-menu .category-icon-large {
-     font-size: 4.5rem;
-   }
 
   /* ============================================
    10. UTILITIES & FIXES
@@ -1971,11 +1483,6 @@ code {
 }
 
 /* Listing header text position */
-.listing-header-text-inner {
-  position: absolute;
-  bottom: 1.875rem;
-  width: 100%;
-}
 
 /* Focus accessibility */
 a:focus-visible,
@@ -2002,9 +1509,8 @@ button:focus-visible,
 /* Print */
 @media print {
   .site-header,
-  .member-actions-sticky,
-  .offcanvas,
-  .toolbar {
+.offcanvas,
+.toolbar {
     display: none !important;
   }
 }
@@ -2094,7 +1600,6 @@ a:hover .user-picture img,
   flex: 0 0 auto;
   margin: 0;
 }
-
 
 /* =========================================================
    PROVINCE PILL (.province-btn <code>)
