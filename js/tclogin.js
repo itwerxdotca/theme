@@ -22,16 +22,20 @@
             url: Drupal.url('modal/tclogin/' + tabName) + (modal.dataset.destination ? '?destination=' + encodeURIComponent(modal.dataset.destination) : ''),
             base: tabPane,
             progress: { type: 'throbber' },
-            success: function(response) {
-              for (const command of response) {
-                if (command.command === 'insert' && command.selector === `#${tabName}`) {
-                  tabPane.innerHTML = command.data;
-                  Drupal.attachBehaviors(tabPane);
-                  tabPane.dataset.loaded = "1";
-                  tabPane.dataset.destination = modal.dataset.destination || "";
-                  break;
-                }
-              }
+            // Drupal runs every command in the reply, in order: the page
+            // settings and scripts first, then the form. The settings hold
+            // the key Antibot needs to unlock the form; without it, Register
+            // and Forgot Password always ended on "Submission failed".
+            success: function(response, status) {
+              const commands = Object.values(response || {}).map(command =>
+                command.command === 'insert' && command.selector === `#${tabName}`
+                  ? Object.assign({}, command, { method: 'html' })
+                  : command
+              );
+              return Drupal.Ajax.prototype.success.call(this, commands, status).then(() => {
+                tabPane.dataset.loaded = "1";
+                tabPane.dataset.destination = modal.dataset.destination || "";
+              });
             },
             error: function(xhr, status, error) {
               tabPane.innerHTML = '<p>An error occurred. Please try again.</p>';
