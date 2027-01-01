@@ -19,6 +19,8 @@ props:
         - check
         - pin
         - pin-check
+        - bucket-plus
+        - bucket-minus
         - search
         - user
         - menu

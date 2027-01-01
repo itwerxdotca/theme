@@ -1,14 +1,17 @@
 {#
 /**
  * @file
- * The Bucket List flag link (flag bucket_list) as a round icon toggle.
+ * The Bucket List flag link, for places (flag bucket_list) and, through
+ * flag--bucket-list-town.html.twig, for towns (flag bucket_list_town).
  *
  * Same as the Flag module's flag.html.twig (the wrapper classes are what
- * Flag's AJAX uses to swap the link), with the link shown as a bucket icon
- * (Font Awesome fa-bucket) in a 44px circle, styled by .tc-bucket-toggle in
- * css/style.css: white with a green bucket when not saved, red with a white
- * bucket when saved. The words are in aria-label and title. Visitors get the
- * same icon from the node templates, opening the login modal.
+ * Flag's AJAX uses to swap the link), with the link shown as
+ * a Bootstrap button, like Check in: red "Add Bucket List" with a plus on the
+ * bucket, green "Remove Bucket List" with a minus once added. Icons:
+ * bucket-plus and bucket-minus in components/icon. On the town banner it has
+ * a white outline, so it shows on every province colour.
+ * Visitors get the same button from the node templates (places) and the town
+ * banner (towns), opening the login modal.
  *
  * Available variables:
  * - attributes: HTML attributes for the link element.
@@ -20,7 +23,6 @@
 #}
 {{ attach_library('flag/flag.link') }}
 {% set saved = action == 'unflag' %}
-{% set label = saved ? 'Saved to bucket list'|t : 'Add to bucket list'|t %}
 {%
   set classes = [
     'flag',
@@ -29,18 +31,12 @@
     saved ? 'action-unflag' : 'action-flag',
   ]
 %}
-{%
-  set attributes = attributes
-    .setAttribute('rel', 'nofollow')
-    .setAttribute('role', 'button')
-    .setAttribute('aria-pressed', saved ? 'true' : 'false')
-    .setAttribute('aria-label', label)
-    .setAttribute('title', label)
-    .addClass('tc-bucket-toggle')
-%}
-{% if saved %}
-  {% set attributes = attributes.addClass('is-saved') %}
-{% endif %}
+{% set label = saved ? 'Remove Bucket List'|t : 'Add Bucket List'|t %}
+{% set icon = saved ? 'bucket-minus' : 'bucket-plus' %}
+{% set attributes = attributes.setAttribute('rel', 'nofollow').setAttribute('role', 'button') %}
 <div class="{{ classes|join(' ') }}">
-  <a{{ attributes }}><i class="fa-solid fa-bucket" aria-hidden="true"></i></a>
+  {% if flag.id() == 'bucket_list_town' %}
+    {% set attributes = attributes.addClass('border-white') %}
+  {% endif %}
+  <a{{ attributes.addClass(['btn', saved ? 'btn-secondary' : 'btn-primary', 'd-inline-flex', 'align-items-center', 'gap-2']) }}>{{ include('townscanada:icon', {name: icon, size: 20}, false) }}{{ label }}</a>
 </div>

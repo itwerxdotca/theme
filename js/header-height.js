@@ -5,8 +5,9 @@
  * (see the second behavior below). Also site-wide: the "near me" button on
  * the front page, the focus outline shown only after keyboard use, and
  * pull down to refresh in the installed app, and the "Make your account
- * public?" pop-up on the Account form, and the unread notifications count
- * on the Account menu button (the last four behaviors below).
+ * public?" pop-up on the Account form, the unread notifications count on
+ * the Account menu button, and the Check in button on place pages (the last
+ * five behaviors below).
  *
  * The header's height isn't constant — the logo and icon sizes change at
  * breakpoints (see .navbar-brand img and .site-header i.la rules in
@@ -17,6 +18,23 @@
  */
 (function (Drupal, once) {
   'use strict';
+
+  // Opened from the home screen (the same test as js/get-app.js).
+  var installed = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  /**
+   * Asks the device for its location once ("near me" and Check in). failed()
+   * gets the browser's error (code 1 refused, 2 unavailable, 3 too slow), or
+   * code 0 when the browser can't share a location at all.
+   */
+  function locate(options, found, failed) {
+    if (!('geolocation' in navigator)) {
+      failed({ code: 0 });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(found, failed, options);
+  }
 
   function setHeaderHeightVar() {
   var header = document.querySelector('.site-header');
@@ -128,14 +146,10 @@
         };
 
         button.addEventListener('click', function () {
-          if (!('geolocation' in navigator)) {
-            say(Drupal.t('This browser can\'t share your location. You can still search for a town above.'));
-            return;
-          }
           button.disabled = true;
           say(Drupal.t('Finding where you are…'));
 
-          navigator.geolocation.getCurrentPosition(function (position) {
+          locate({enableHighAccuracy: false, timeout: 10000, maximumAge: 300000}, function (position) {
             var c = position.coords;
             if (c.accuracy > 1000) {
               button.disabled = false;
@@ -143,10 +157,12 @@
               return;
             }
             window.location.href = Drupal.url('near-me/' + c.latitude.toFixed(4) + ',' + c.longitude.toFixed(4) + encodeURIComponent('<=50km'));
-          }, function () {
+          }, function (error) {
             button.disabled = false;
-            say(Drupal.t('We couldn\'t get your location. You can still search for a town above.'));
-          }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000});
+            say(error.code === 0
+              ? Drupal.t('This browser can\'t share your location. You can still search for a town above.')
+              : Drupal.t('We couldn\'t get your location. You can still search for a town above.'));
+          });
         });
       });
     }
@@ -193,8 +209,6 @@
    */
   Drupal.behaviors.pullToRefresh = {
     attach: function () {
-      var installed = window.matchMedia('(display-mode: standalone)').matches
-        || window.navigator.standalone === true;
       if (!installed) {
         return;
       }
@@ -470,6 +484,118 @@
             .finally(function () {
               busy = false;
             });
+        });
+      });
+    }
+  };
+
+  /**
+   * Check in button on listing and point of interest pages (node--listing--
+   * full.html.twig, node--point-of-interest--full.html.twig), in the
+   * installed app only. In a browser js/get-app.js opens "Get the app"
+   * instead (data-app-only), and no location is asked for.
+   *
+   * Member: each tap asks for a new, precise location and sends it to
+   * /check-in/<node> (helper_module's CheckInController), which decides and
+   * answers with the message shown under the button. Visitor: opens the login window, which comes back to
+   * this page. The location is only passed on, never kept or logged.
+   */
+  Drupal.behaviors.townscanadaCheckIn = {
+    attach: function (context) {
+      if (!installed) {
+        return;
+      }
+      once('tc-check-in', '[data-tc-check-in]', context).forEach(function (box) {
+        var button = box.querySelector('[data-app-only]');
+        var status = box.querySelector('[role="status"]');
+        var login = box.querySelector('[data-bs-target="#loginModal"]');
+        var busy = false;
+        if (!button || !status) {
+          return;
+        }
+        if (login) {
+          button.addEventListener('click', function () {
+            login.click();
+          });
+          return;
+        }
+
+        // Not the disabled attribute: that would take keyboard focus away.
+        function setBusy(on) {
+          busy = on;
+          button.classList.toggle('disabled', on);
+          button.setAttribute('aria-disabled', String(on));
+        }
+
+        function finish(text) {
+          setBusy(false);
+          status.textContent = text;
+        }
+
+        function send(position) {
+          var sent = false;
+          status.textContent = Drupal.t('Checking you in…');
+          fetch(box.getAttribute('data-tc-token-url'), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (response) {
+              if (!response.ok) {
+                throw new Error('token');
+              }
+              return response.text();
+            })
+            .then(function (token) {
+              sent = true;
+              return fetch(box.getAttribute('data-tc-check-in'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token },
+                body: JSON.stringify({
+                  latitude: position.coords.latitude,
+                  longitude: position.coords.longitude,
+                  accuracy: position.coords.accuracy
+                })
+              });
+            })
+            .then(function (response) {
+              return response.json().catch(function () {
+                return null;
+              }).then(function (result) {
+                if (result && result.status && result.message) {
+                  finish(result.message);
+                }
+                else if (response.status === 403) {
+                  // Drupal's own refusal has no status: logged out, or a
+                  // missing or wrong token.
+                  finish(Drupal.t('You\'re not checked in. You may be logged out: log in or reload this page, then try again.'));
+                }
+                else {
+                  throw new Error('answer');
+                }
+              });
+            })
+            .catch(function () {
+              finish(sent
+                ? Drupal.t('We couldn\'t tell if your check-in was saved. Please try again.')
+                : Drupal.t('We couldn\'t reach Towns Canada, so nothing was sent. Please try again.'));
+            });
+        }
+
+        button.addEventListener('click', function () {
+          if (busy) {
+            return;
+          }
+          setBusy(true);
+          status.textContent = Drupal.t('Finding where you are…');
+          locate({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }, send, function (error) {
+            if (error.code === 1) {
+              finish(Drupal.t('Location is turned off for Towns Canada, so nothing was sent. Allow it in your phone\'s settings, then try again.'));
+            }
+            else if (error.code === 3) {
+              finish(Drupal.t('Finding your location took too long, so nothing was sent. Please try again.'));
+            }
+            else {
+              finish(Drupal.t('Your location isn\'t available right now, so nothing was sent. Please try again.'));
+            }
+          });
         });
       });
     }

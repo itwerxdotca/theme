@@ -35,26 +35,12 @@
 
         {# Title with the category icon and name (components/place-header).
            place_category comes from townscanada_preprocess_node(). #}
-        {# Bucket list toggle, top right of the header: the flag link for
-           logged-in users (flag--bucket-list.html.twig); for visitors the
-           same icon, opening the login modal and bringing them back here
-           afterwards (data-login-destination, js/tclogin.js). #}
-        {% set bucket %}
-          {% if logged_in %}
-            {{ content.flag_bucket_list }}
-          {% else %}
-            <div class="flag flag-bucket-list action-flag">
-              <button type="button" class="tc-bucket-toggle" aria-label="{{ 'Add to bucket list'|t }}" title="{{ 'Add to bucket list'|t }}" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ path('entity.node.canonical', {'node': node.id}) }}"><i class="fa-solid fa-bucket" aria-hidden="true"></i></button>
-            </div>
-          {% endif %}
-        {% endset %}
         {{ include('townscanada:place-header', {
           title: label,
           category: place_category.label|default(''),
           category_url: place_category.url|default(''),
           icon: place_category.icon|default(''),
           color: place_category.color|default(''),
-          actions: bucket,
         }, false) }}
 
         {% set town = node.field_canadian_towns.entity %}
@@ -81,6 +67,34 @@
         }, false) }}
         {# Town cache tags, so renaming a town updates this page. #}
         {% if town %}{{ {'#cache': {tags: town.getCacheTags()}} }}{% endif %}
+
+        {# Check in and Bucket list, side by side.
+           Check in (published places) works in the installed app only
+           (js/header-height.js); in a browser it opens "Get the app"
+           (data-app-only, js/get-app.js).
+           Bucket list: the flag link for logged-in users
+           (flag--bucket-list.html.twig); for visitors the same button,
+           opening the login modal and bringing them back here afterwards
+           (data-login-destination, js/tclogin.js). Check in uses it to open
+           the login modal for visitors in the app. #}
+        {% set published = node.isPublished() %}
+        <div class="my-3"{% if published %} data-tc-check-in="{{ path('helper_module.check_in', {'node': node.id}) }}" data-tc-token-url="{{ path('system.csrftoken') }}"{% endif %}>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if published %}
+              <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-app-only>{{ include('townscanada:icon', {name: 'pin-check', size: 20}, false) }}{{ 'Check in'|t }}</button>
+            {% endif %}
+            {% if logged_in %}
+              {{ content.flag_bucket_list }}
+            {% else %}
+              <div class="flag flag-bucket-list action-flag">
+                <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ path('entity.node.canonical', {'node': node.id}) }}">{{ include('townscanada:icon', {name: 'bucket-plus', size: 20}, false) }}{{ 'Add Bucket List'|t }}</button>
+              </div>
+            {% endif %}
+          </div>
+          {% if published %}
+            <p class="small mt-2 mb-0" role="status" aria-live="polite"></p>
+          {% endif %}
+        </div>
 
         {# Render main node content but suppress fields we will render inside the accordion.
            Important: exclude both singular 'comment' and plural 'comments' keys so the
