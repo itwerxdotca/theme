@@ -20,20 +20,23 @@
 <section{{ attributes.addClass(classes) }}>
   <div class="tc-town-banner__band">
     <div class="tc-town-banner__heading">
-      {% if badge %}
-        <span class="tc-town-banner__badge">{{ badge }}</span>
-      {% else %}
-        {# Always printed, so the band is the same height with or without the
-           small label (e.g. on a province's own page). #}
-        <p class="tc-town-banner__eyebrow"{% if not eyebrow %} aria-hidden="true"{% endif %}>{% if eyebrow %}{{ eyebrow }}{% else %}&nbsp;{% endif %}</p>
-      {% endif %}
+      {# The small label, with the optional control (the bucket list button)
+         at the far right. The row is as tall as a Bootstrap button,
+         which also holds two lines of the label, so the band is the same height
+         with or without a control or label, and for long province names. #}
+      <div class="d-flex justify-content-between align-items-center gap-2" style="min-height: calc(2.25rem + 2px)">
+        {% if badge %}
+          <span class="tc-town-banner__badge">{{ badge }}</span>
+        {% else %}
+          <p class="tc-town-banner__eyebrow lh-sm overflow-hidden"{% if not eyebrow %} aria-hidden="true"{% endif %}>{% if eyebrow %}{{ eyebrow }}{% else %}&nbsp;{% endif %}</p>
+        {% endif %}
+        {% if toggle %}
+          <div class="tc-town-banner__toggle">{{ toggle }}</div>
+        {% endif %}
+      </div>
       {# --chars lets town-banner.css shrink long names to fit on one line. #}
       <h{{ level }} class="tc-town-banner__title" style="--chars: {{ max(title|length, 1) }}">{{ title }}</h{{ level }}>
     </div>
-    {# Optional control top right of the band, e.g. the bucket list toggle. #}
-    {% if toggle %}
-      <div class="tc-town-banner__toggle">{{ toggle }}</div>
-    {% endif %}
   </div>
   {# The actions block is always printed so {% embed %} overrides work;
      town-banner.css hides the body and actions when they are empty. #}
