@@ -16,6 +16,11 @@
  *   (a full address, or a username turned into the network's address);
  *   nothing at all when none are filled in.
  * - The rest of the profile fields below.
+ * - What the member shares, as on Facebook: their Trips, then their Check-ins
+ *   (tc_profile_shared View, block_1 and block_2; A to Z, no dates). Each
+ *   viewer gets only the items shared with them (node access, AudienceHelper),
+ *   the owner also their own Only me items; a list with nothing in it doesn't
+ *   show. A new content type with an Audience gets its own display there.
  * - Three-dots button over the banner, on other members' profiles for
  *   signed-in members: opens the "Profile options" offcanvas with the
  *   tc_profile_options View (Mute notifications for now; each new option is
@@ -109,6 +114,11 @@
   </div>
 
   {{ content|without('user_picture', 'field_user_fullname', 'field_user_bio', 'member_for', 'field_banner_colour', 'field_banner_image', 'field_private_account', 'field_social_facebook', 'field_social_youtube', 'field_social_instagram', 'field_social_tiktok', 'field_social_linkedin', 'field_social_x', 'group_socials') }}
+
+  <div class="d-flex flex-column gap-4 pb-5">
+    {{ drupal_view('tc_profile_shared', 'block_1', user.id) }}
+    {{ drupal_view('tc_profile_shared', 'block_2', user.id) }}
+  </div>
 
   {% if has_options %}
     <div class="offcanvas offcanvas-end" tabindex="-1" id="tc-profile-options" aria-labelledby="tc-profile-options-label">
