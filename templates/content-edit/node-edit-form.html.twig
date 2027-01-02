@@ -6,20 +6,22 @@
  * Other content types: the Bootstrap base theme's layout, unchanged
  * (themes/contrib/bootstrap/templates/content-edit/node-edit-form.html.twig).
  *
- * Trip forms (node_itinerary_form, node_itinerary_edit_form):
+ * Trip forms (node_itinerary_form, node_itinerary_edit_form), and a check-in's
+ * edit form (node_check_in_edit_form), where the owner changes only who it is
+ * shared with:
  * - form.footer first, so "Make it public" (the Published checkbox, which
  *   core puts in #group 'footer') sits above the title. The group is
  *   printed, not form.status: core's preRenderGroup marks a grouped element
  *   as printed at its own spot.
  * - form.advanced is not printed, so the Revision information box (and
  *   anything else in the advanced panels) does not show. Revisions are off
- *   for trips.
+ *   for trips and check-ins.
  *
  * Available variables:
  * - form: The node add/edit form.
  */
 #}
-{% if form['#form_id'] in ['node_itinerary_form', 'node_itinerary_edit_form'] %}
+{% if form['#form_id'] in ['node_itinerary_form', 'node_itinerary_edit_form', 'node_check_in_edit_form'] %}
   <div class="content clearfix row">
     <div class="col-xl-8 layout-region layout-region-node-main">
       {{ form.footer }}
