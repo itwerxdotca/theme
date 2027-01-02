@@ -14,13 +14,15 @@
  * (#loginModal in page.html.twig, js/tclogin.js) and brings them back to
  * /trips after logging in. It is the current tab on the member's trips
  * pages and on a trip's own page (is_trips, townscanada.theme), since those
- * aren't the link's own address. The tab bar differs for visitors and
+ * aren't the link's own address. Check-ins (a link to /check-ins) works the
+ * same way, with is_check_ins. The tab bar differs for visitors and
  * members, so it is cached by that (user.roles:anonymous).
  *
  * Available variables:
  * - items: Top-level menu links (title, url, in_active_trail).
  * - is_front: TRUE on the front page (townscanada_preprocess_menu__mobile_tabs).
  * - is_trips: TRUE on a trips page or a trip's page (same preprocess).
+ * - is_check_ins: TRUE on a check-ins page or a check-in's page (same).
  */
 #}
 {{ attach_library('townscanada/app-tabbar') }}
@@ -39,11 +41,12 @@
         {% set key = item.title|striptags|trim|lower %}
         {% set front_link = item.url.isRouted() and item.url.routeName == '<front>' %}
         {% set trips = key == 'trips' %}
-        {% set current = item.in_active_trail or (is_front and front_link) or (trips and is_trips) %}
+        {% set check_ins = key == 'check-ins' %}
+        {% set current = item.in_active_trail or (is_front and front_link) or (trips and is_trips) or (check_ins and is_check_ins) %}
         <li class="app-tabbar__item">
           <a href="{{ item.url.toString() }}"
              class="app-tabbar__link{{ current ? ' is-active' }}"
-             aria-current="{{ current ? 'page' : 'false' }}"{% if trips and not logged_in %} data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ item.url.toString() }}"{% endif %}>
+             aria-current="{{ current ? 'page' : 'false' }}"{% if (trips or check_ins) and not logged_in %} data-bs-toggle="modal" data-bs-target="#loginModal" data-login-destination="{{ item.url.toString() }}"{% endif %}>
             {{ include('townscanada:icon', {name: icons[key] ?? 'dot'}, false) }}
             <span class="app-tabbar__label">{{ item.title }}</span>
           </a>

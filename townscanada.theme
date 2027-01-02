@@ -396,7 +396,8 @@ function townscanada_preprocess_views_view_unformatted(array &$variables): void 
  * Tells the tab bar when it is on the front page, so the Home tab (a link
  * to <front>) is marked current there, and when it is on a trips page
  * (/trips, /user/{name}/trips) or a trip's own page, so the Trips tab (a
- * link to /trips) is marked current there.
+ * link to /trips) is marked current there. The same for the Check-ins tab on
+ * /check-ins, /user/{name}/check-ins and a check-in's own page.
  */
 function townscanada_preprocess_menu__mobile_tabs(array &$variables): void {
   $variables['is_front'] = \Drupal::service('path.matcher')->isFrontPage();
@@ -406,6 +407,8 @@ function townscanada_preprocess_menu__mobile_tabs(array &$variables): void {
   $node = $route_match->getRouteName() === 'entity.node.canonical' ? $route_match->getParameter('node') : NULL;
   $variables['is_trips'] = str_starts_with((string) $route_match->getRouteName(), 'view.tc_trips_itineraries.')
     || ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'itinerary');
+  $variables['is_check_ins'] = str_starts_with((string) $route_match->getRouteName(), 'view.tc_check_ins.')
+    || ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'check_in');
   $variables['#cache']['contexts'][] = 'route';
 }
 
