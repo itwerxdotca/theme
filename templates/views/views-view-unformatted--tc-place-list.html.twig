@@ -14,7 +14,8 @@
 {% set wrapper = tiles ? 'div' : 'ul' %}
 {# A grouping title when the view groups rows, otherwise the view's title.
    Pages whose view title is the page's H1 get their own list heading here
-   (Near me, Trips). The Trips page's Towns and Places sit under its
+   (Near me, Trips), or none (My check-ins, '': the list follows the H1).
+   The Trips page's Towns and Places sit under its
    "Bucket List" heading, so they are H3s. #}
 {% set key = view.id() ~ ':' ~ view.current_display %}
 {%
@@ -22,6 +23,7 @@
     'tc_near_me:page_1': 'Listings near you'|t,
     'tc_trips:page_1': 'Places'|t,
     'tc_trips:page_2': 'Places'|t,
+    'tc_check_ins:page_1': '',
   }
 %}
 {% set heading = title ?: (own_headings[key] ?? view.getTitle()) %}
